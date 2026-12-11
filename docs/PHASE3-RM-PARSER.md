@@ -76,6 +76,10 @@ Remove-Item Env:KI_NOTEBOOK_TEST_PAGE
 Private `.rm`-Dateien und daraus erzeugte SVGs dürfen nicht in Repository,
 GitHub-Actions-Artefakte, Commits oder Test-Fixtures gelangen.
 
+Die anschließende lokale Mock-Verarbeitung des dekodierten Modells ist in
+[`LOCAL-BACKEND-CHAIN.md`](LOCAL-BACKEND-CHAIN.md) beschrieben. Sie bleibt vom
+nativen `DevicePageSource` und vom OpenAI-Datenfluss getrennt.
+
 ## Bewusst nicht als unterstützt ausgegeben
 
 | Funktion | Status |
@@ -134,4 +138,3 @@ Dieser Befehl liest nur Pfad, Änderungszeit und Größe. Er kopiert keine Datei
 stoppt Xochitl nicht und übergibt keinen Notizinhalt. Vor einer tatsächlichen
 lokalen Parserübergabe muss der konkrete Kandidat separat bestätigt werden.
 Das direkte Schreiben oder Überschreiben nativer Seiten bleibt ausgeschlossen.
-
