@@ -1,0 +1,111 @@
+name: Build Paper Pro app
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "paper-pro-app/**"
+      - ".github/workflows/build-paper-pro.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paper-pro-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ferrari app with official SDK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PAPER_PRO_SOFTWARE_VERSION: "3.29.1.0"
+      PAPER_PRO_CODE: "ferrari"
+      SDK_OS_VERSION: "6.0.112"
+      SDK_FILE: "remarkable-production-image-6.0.112-ferrari-public-x86_64-toolchain.sh"
+      SDK_URL: "https://storage.googleapis.com/remarkable-codex-toolchain/3.29.1.0/remarkable-production-image-6.0.112-ferrari-public-x86_64-toolchain.sh"
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install host build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            build-essential cmake ninja-build curl file pkg-config python3
+
+      - name: Download official ferrari SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="$HOME/.cache/remarkable"
+          mkdir -p "$sdk_root"
+          sdk_path="$sdk_root/$SDK_FILE"
+          curl --fail --location --retry 3 --retry-all-errors --silent --show-error \
+            --output "$sdk_path" "$SDK_URL"
+          test -s "$sdk_path"
+          file "$sdk_path"
+          printf 'Downloaded pinned SDK: %s\n' "$SDK_FILE"
+
+      - name: Install SDK into runner temporary home
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="$HOME/.cache/remarkable"
+          sdk_path="$sdk_root/$SDK_FILE"
+          sdk_dir="$sdk_root/paper-pro-sdk"
+          chmod +x "$sdk_path"
+          mkdir -p "$sdk_dir"
+          printf 'y\n' | "$sdk_path" -d "$sdk_dir"
+          mapfile -t setup_files < <(find "$sdk_dir" -maxdepth 4 -type f -name 'environment-setup-*' -print)
+          test "${#setup_files[@]}" -eq 1
+          printf 'SDK setup file: %s\n' "${setup_files[0]}"
+          printf 'SDK_SETUP=%s\n' "${setup_files[0]}" >> "$GITHUB_ENV"
+
+      - name: Configure and build native Qt Quick app
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$SDK_SETUP"
+          printf 'SDK target: %s / %s / %s\n' "$PAPER_PRO_SOFTWARE_VERSION" "$PAPER_PRO_CODE" "$SDK_OS_VERSION"
+          printf 'CC=%s\n' "${CC:-unset}"
+          printf 'CXX=%s\n' "${CXX:-unset}"
+          printf 'OECORE_TARGET_SYSROOT=%s\n' "${OECORE_TARGET_SYSROOT:-unset}"
+          test -n "${CC:-}"
+          test -n "${CXX:-}"
+          cmake -S "$GITHUB_WORKSPACE/paper-pro-app" \
+            -B "$GITHUB_WORKSPACE/paper-pro-app/build" \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$GITHUB_WORKSPACE/paper-pro-app/build" --parallel
+          test -x "$GITHUB_WORKSPACE/paper-pro-app/build/remarkable_ai_notebook"
+
+      - name: Stage build artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          artifact_dir="$RUNNER_TEMP/paper-pro-app-artifact"
+          mkdir -p "$artifact_dir"
+          cp "$GITHUB_WORKSPACE/paper-pro-app/build/remarkable_ai_notebook" "$artifact_dir/"
+          cp "$GITHUB_WORKSPACE/paper-pro-app/README.md" "$artifact_dir/"
+          cat > "$artifact_dir/build-manifest.txt" <<EOF
+          paper_pro_software=$PAPER_PRO_SOFTWARE_VERSION
+          paper_pro_code=$PAPER_PRO_CODE
+          sdk_os_version=$SDK_OS_VERSION
+          sdk_file=$SDK_FILE
+          build_type=Release
+          deployment=not included
+          EOF
+          file "$artifact_dir/remarkable_ai_notebook"
+
+      - name: Upload native app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-pro-app-ferrari-${{ github.sha }}
+          path: ${{ runner.temp }}/paper-pro-app-artifact
+          if-no-files-found: error
+          retention-days: 14

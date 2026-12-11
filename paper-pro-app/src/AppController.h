@@ -1,0 +1,72 @@
+#pragma once
+
+#include <QObject>
+#include <QString>
+#include <QtGlobal>
+
+namespace remarkable {
+
+class AppController final : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QString workflowState READ workflowState NOTIFY workflowStateChanged)
+    Q_PROPERTY(QString stateLabel READ stateLabel NOTIFY stateLabelChanged)
+    Q_PROPERTY(QString statusText READ statusText NOTIFY statusTextChanged)
+    Q_PROPERTY(QString pageId READ pageId CONSTANT)
+    Q_PROPERTY(QString pageTitle READ pageTitle CONSTANT)
+    Q_PROPERTY(QString layoutMode READ layoutMode WRITE setLayoutMode NOTIFY layoutModeChanged)
+    Q_PROPERTY(QString answerTitle READ answerTitle NOTIFY answerChanged)
+    Q_PROPERTY(QString answerMarkdown READ answerMarkdown NOTIFY answerChanged)
+    Q_PROPERTY(QString confidence READ confidence NOTIFY answerChanged)
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(bool hasAnswer READ hasAnswer NOTIFY answerChanged)
+
+public:
+    explicit AppController(QObject *parent = nullptr);
+
+    QString workflowState() const;
+    QString stateLabel() const;
+    QString statusText() const;
+    QString pageId() const;
+    QString pageTitle() const;
+    QString layoutMode() const;
+    void setLayoutMode(const QString &mode);
+    QString answerTitle() const;
+    QString answerMarkdown() const;
+    QString confidence() const;
+    bool busy() const;
+    bool hasAnswer() const;
+
+    Q_INVOKABLE void generateAnswer();
+    Q_INVOKABLE void confirmSelection();
+    Q_INVOKABLE void simulateNoSpace();
+    Q_INVOKABLE void simulateError();
+    Q_INVOKABLE void discardAnswer();
+    Q_INVOKABLE void reset();
+
+signals:
+    void workflowStateChanged();
+    void stateLabelChanged();
+    void statusTextChanged();
+    void layoutModeChanged();
+    void answerChanged();
+    void busyChanged();
+
+private:
+    enum class State { Ready, SelectPage, Processing, AnswerBelow, Continuation, Error };
+
+    void setState(State state);
+    static QString stateName(State state);
+    static QString stateLabelFor(State state);
+    static QString statusTextFor(State state);
+    void setAnswerDefaults();
+
+    State m_state = State::Ready;
+    QString m_layoutMode = QStringLiteral("below");
+    QString m_answerTitle;
+    QString m_answerMarkdown;
+    QString m_confidence;
+    quint64 m_requestGeneration = 0;
+};
+
+} // namespace remarkable

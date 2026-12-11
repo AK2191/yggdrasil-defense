@@ -1,0 +1,70 @@
+# App- und Backend-Prototyp: Review und Plan
+
+## Review
+
+### Ziel
+
+Der visuelle Mock wird in eine getrennte native Qt-Quick-App mit lokaler State Machine und einen sicheren Backend-Prototypen überführt. Der Nutzer erlebt Schreiben, bewusste Freigabe, Verarbeitung, Antwort darunter und Fortsetzungsseite.
+
+### Umfang
+
+- **Stage A:** native UI und Mock-Antwort ohne Netzwerk.
+- **Stage B:** Backend-Endpunkt mit Mock-Standard und optionalem OpenAI-Adapter.
+- Kein Entwickler-Modus, kein SDK-Download, keine Installation und keine Geräteänderung in dieser Aufgabe.
+
+### Offene Gerätedaten
+
+- installierte reMarkable-Software-Version aus `Settings -> Software`;
+- für den aktuell geprüften Stand: Software `3.29.1.0` → Code `ferrari` → SDK/OS `6.0.112` → `remarkable-production-image-6.0.112-ferrari-public-x86_64-toolchain.sh`;
+- falls das Gerät eine andere Version meldet: passende Zeile der offiziellen SDK-Liste statt dieser Annahme verwenden;
+- Linux-x86_64-Entwicklungsumgebung mit passendem Qt/SDK;
+- erst nach Sicherung und ausdrücklicher Freigabe: Entwickler-Modus-Status und manuelle Verbindung.
+
+### Risiken
+
+- Die offizielle Dokumentation verlangt für Paper Pro vor Gerätezugriff den Entwickler-Modus; dieser führt zu einem Werksreset und schwächt die Gerätesicherheit.
+- Xochitl ist proprietär und versionsabhängig; direkte native Seitenerweiterung ist nicht bestätigt.
+- Eine App darf den OpenAI-Schlüssel nie enthalten. Der Backend-Adapter bleibt daher getrennt.
+- Platzmangel wird sicher als Fortsetzungsseite behandelt; die Originalseite wird im Prototyp nicht verändert.
+
+### Entscheidung
+
+Umsetzen als nicht-invasiver Quellprototyp. Der Host-Build wird nur versucht, wenn passende Werkzeuge bereits vorhanden sind. Eine fehlende SDK-/Qt-Toolchain blockiert keinen sicheren Quellstand, verhindert aber eine Build- oder Gerätefreigabe.
+
+## Zwei Stufen
+
+### A — Native Paper-Pro-UI mit Mock
+
+`paper-pro-app/` enthält CMake, C++-Controller und Qt-Quick-QML. Der Controller verwendet einen lokalen Timer statt HTTP und stellt keine Zugangsdaten bereit.
+
+### B — Backend/OpenAI
+
+`backend/` enthält einen standardmäßig lokalen Mock-Endpunkt, Request-Validierung, Antwortschema und einen optionalen Responses-API-Adapter. Der Adapter liest `OPENAI_API_KEY` ausschließlich aus der Backend-Umgebung.
+
+## Manuelle Geräteschranke
+
+Die Installation auf dem Paper Pro ist ein eigener, späterer Schritt:
+
+1. Nutzer synchronisiert und sichert alle Notizen.
+2. Nutzer bestätigt ausdrücklich, dass der Entwickler-Modus einen Werksreset und eine geschwächte Gerätesicherheit bedeutet.
+3. Nutzer liest Software-Version am Gerät ab.
+4. Passenden `ferrari`-SDK auf Linux-x86_64 installieren.
+5. Erst danach wird ein künstlicher Testbuild manuell installiert.
+
+Keiner dieser Schritte wird durch den Prototyp automatisch ausgeführt.
+
+## Verifizierter offizieller SDK-Stand
+
+Die offizielle SDK-Liste führt für `3.29.1.0` sowohl `ferrari` als auch die x86_64-Datei `remarkable-production-image-6.0.112-ferrari-public-x86_64-toolchain.sh`. Der SDK-Download, eine WSL2-Einrichtung und ein Build wurden in diesem Korrekturlauf ausdrücklich nicht ausgeführt.
+
+Für den späteren E-Ink-Start ist nach erfolgreichem Build der offizielle Qt-Quick-Parameterpfad zu prüfen:
+
+```sh
+QT_QUICK_BACKEND=epaper ./remarkable_ai_notebook -platform epaper
+```
+
+Unverschlüsseltes Backend-HTTP über WLAN bleibt gesperrt. Außerhalb von Loopback sind Geräte-Token und ein TLS-Reverse-Proxy verpflichtend.
+
+## Remote-Build ohne lokales WSL2
+
+Als Alternative zu Ubuntu/WSL2 auf dem Windows-Rechner steht [`docs/REMOTE-BUILD.md`](REMOTE-BUILD.md) mit [`.github/workflows/build-paper-pro.yml`](../.github/workflows/build-paper-pro.yml) bereit. Der GitHub-Runner verwendet für den aktuell geprüften Zielstand `3.29.1.0 → ferrari → 6.0.112` die x86_64-Toolchain, baut ausschließlich `paper-pro-app` und lädt das Binary als Artifact hoch. Repository-Erstellung, Remote-Verbindung, Push, SDK-Download und Workflow-Ausführung sind Nutzer-/GitHub-Schritte und wurden hier nicht ausgeführt.

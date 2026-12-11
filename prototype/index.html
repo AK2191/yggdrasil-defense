@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Lokaler visueller Mock für das KI-Notizbuch auf dem reMarkable Paper Pro.">
+  <title>reMarkable KI-Notizbuch · lokaler Mock</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">rM</div>
+        <div>
+          <p class="eyebrow">reMarkable Paper Pro</p>
+          <h1>KI-Notizbuch</h1>
+        </div>
+      </div>
+      <div class="topbar-meta" aria-label="Prototypstatus">
+        <span class="status-pill"><span class="status-dot"></span> Lokaler Mock</span>
+        <span class="muted-pill">Kein Netzwerk</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro-section" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">Visueller Ablauf · Konzeptphase</p>
+          <h2 id="page-title">Von der Handschrift zur<br><em>Antwort auf Papier.</em></h2>
+        </div>
+        <p class="intro-copy">Ein lokaler Prototyp zeigt, wie die Originalnotiz geschützt bleibt, wie der Nutzer die Verarbeitung bewusst auslöst und wie die KI-Antwort darunter oder auf einer Fortsetzungsseite erscheint.</p>
+      </section>
+
+      <section class="state-rail" aria-label="Aktueller Prozesszustand">
+        <div class="state-rail-label"><span class="pulse-dot"></span><span id="state-label">Bereit</span></div>
+        <div class="state-rail-message" id="state-message">Seite 12 ist ausgewählt. Die Originalhandschrift bleibt unverändert.</div>
+        <div class="state-rail-mock">MOCK · noch nicht verbunden</div>
+      </section>
+
+      <section class="workspace-grid" aria-label="Paper-Pro-Arbeitsbereich">
+        <aside class="notebook-sidebar" aria-label="Notizbuchnavigation">
+          <div class="sidebar-heading">
+            <span>MEIN NOTIZBUCH</span>
+            <span class="page-count">8 Seiten</span>
+          </div>
+          <div class="page-list">
+            <button class="page-thumb" type="button"><span>10</span><small>Ideen</small></button>
+            <button class="page-thumb" type="button"><span>11</span><small>Recherche</small></button>
+            <button class="page-thumb active" type="button" aria-current="page"><span>12</span><small>Kundentermin</small><b>●</b></button>
+            <button class="page-thumb continuation-thumb" type="button"><span>13</span><small>Antwort</small><b>↳</b></button>
+            <button class="page-thumb" type="button"><span>14</span><small>Notizen</small></button>
+          </div>
+          <div class="sidebar-footnote"><span class="mini-lock">⌁</span> Originalseite geschützt</div>
+        </aside>
+
+        <section class="paper-workspace" aria-labelledby="paper-heading">
+          <div class="paper-toolbar">
+            <div>
+              <p class="eyebrow">Aktuelle Seite</p>
+              <h3 id="paper-heading">Seite 12 <span>·</span> Kundentermin</h3>
+            </div>
+            <div class="toolbar-actions">
+              <button class="ghost-button" id="reset-button" type="button">↺ Zurücksetzen</button>
+              <button class="primary-button" id="generate-button" type="button">✦ Antwort erzeugen</button>
+            </div>
+          </div>
+          <div class="paper-stage-wrap">
+            <div class="paper-stage" id="paper-stage" aria-live="polite"></div>
+          </div>
+          <div class="paper-caption"><span>12 / 16</span><span><span class="caption-dot"></span> Paper-Pro-Ansicht (simuliert)</span></div>
+        </section>
+
+        <aside class="control-panel" aria-label="Mock-Steuerung">
+          <div class="panel-block">
+            <p class="eyebrow">Prozessschritt</p>
+            <h3 id="control-title">1. Schreiben</h3>
+            <p id="control-copy">Schreibe eine Frage oder Aufgabe auf die Seite. Die KI wartet auf eine bewusste Aktion.</p>
+            <div class="stage-buttons">
+              <button type="button" data-stage="0" class="stage-button"><span>01</span> Schreiben</button>
+              <button type="button" data-stage="1" class="stage-button"><span>02</span> Auslösen</button>
+              <button type="button" data-stage="2" class="stage-button"><span>03</span> Verarbeitung</button>
+              <button type="button" data-stage="3" class="stage-button"><span>04</span> Antwort darunter</button>
+              <button type="button" data-stage="4" class="stage-button"><span>05</span> Kein Platz</button>
+            </div>
+          </div>
+          <div class="panel-divider"></div>
+          <div class="panel-block">
+            <p class="eyebrow">Antwortposition</p>
+            <div class="layout-buttons" role="group" aria-label="Antwortposition auswählen">
+              <button type="button" data-layout="below" class="layout-button active"><span class="layout-icon below-icon"></span><span>Darunter</span></button>
+              <button type="button" data-layout="side" class="layout-button"><span class="layout-icon side-icon"></span><span>Rechts daneben</span></button>
+              <button type="button" data-layout="continuation" class="layout-button"><span class="layout-icon continuation-icon"></span><span>Fortsetzungsseite</span></button>
+            </div>
+          </div>
+          <div class="mock-note"><span class="mock-icon">⌁</span><span>Alle Schritte sind simuliert. Es wird keine Anfrage gesendet.</span></div>
+        </aside>
+      </section>
+
+      <section class="workflow-section" aria-labelledby="workflow-heading">
+        <div class="section-heading">
+          <div><p class="eyebrow">Hinter dem Ablauf</p><h2 id="workflow-heading">Ein klarer Weg — <em>eine geschützte Notiz.</em></h2></div>
+          <p class="section-copy">Die Verbindung zur OpenAI-API bleibt im Prototyp bewusst eine verständliche, markierte Mock-Schicht.</p>
+        </div>
+        <div class="workflow-diagram" aria-label="Mock-Datenfluss">
+          <div class="flow-node"><span class="flow-number">01</span><strong>Schreiben</strong><small>Stiftstrich auf Seite 12</small></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-node"><span class="flow-number">02</span><strong>Seite auswählen</strong><small>Nutzerfreigabe</small></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-node mock-node"><span class="flow-number">03</span><strong>Backend</strong><small>Auth · Bildprüfung <b>MOCK</b></small></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-node mock-node"><span class="flow-number">04</span><strong>OpenAI-API</strong><small>Handschrift verstehen <b>MOCK</b></small></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-node"><span class="flow-number">05</span><strong>Antwort rendern</strong><small>Umbruch &amp; Platz</small></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-node"><span class="flow-number">06</span><strong>Paper Pro</strong><small>Darunter / Fortsetzung</small></div>
+        </div>
+        <div class="workflow-guardrail"><span>API-SCHLÜSSEL</span><strong>bleibt ausschließlich im Backend</strong><span class="guardrail-line"></span><span>ORIGINAL</span><strong>wird nicht unbemerkt überschrieben</strong></div>
+      </section>
+
+      <section class="storyboard-section" aria-labelledby="storyboard-heading">
+        <div class="section-heading compact-heading"><div><p class="eyebrow">Alle Ansichten auf einen Blick</p><h2 id="storyboard-heading">Der Ablauf als <em>Storyboard.</em></h2></div><p class="section-copy">Klicke auf einen Schritt, um den Mock-Zustand zu öffnen.</p></div>
+        <div class="storyboard-grid">
+          <button type="button" class="story-card" data-stage="0"><span class="story-index">01</span><span class="story-card-title">Schreiben</span><span class="story-mini-page writing-mini"><i>Was sollte ich vor</i><i>dem Termin vorbereiten?</i></span><span class="story-card-note">Original, noch ohne Antwort</span></button>
+          <button type="button" class="story-card" data-stage="1"><span class="story-index">02</span><span class="story-card-title">Auslösen</span><span class="story-mini-page selected-mini"><i>Seite 12</i><b>Freigabe?</b></span><span class="story-card-note">Bewusste Nutzeraktion</span></button>
+          <button type="button" class="story-card" data-stage="2"><span class="story-index">03</span><span class="story-card-title">Verarbeitung</span><span class="story-mini-page loading-mini"><i class="mini-spinner"></i><b>Wird verarbeitet …</b></span><span class="story-card-note">App → Backend → API</span></button>
+          <button type="button" class="story-card" data-stage="3"><span class="story-index">04</span><span class="story-card-title">Antwort darunter</span><span class="story-mini-page answer-mini"><i>Originalnotiz</i><hr><b>KI-ANTWORT</b><i>Kurze Checkliste …</i></span><span class="story-card-note">Bevorzugtes Layout</span></button>
+          <button type="button" class="story-card" data-stage="4"><span class="story-index">05</span><span class="story-card-title">Kein Platz</span><span class="story-mini-spread"><span>12<br><i>Original</i></span><span>13<br><i>Antwort</i></span></span><span class="story-card-note">Sicherer Fallback</span></button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer"><span>KI-Notizbuch · Designstand 01</span><span>lokal geöffnet · keine echten Daten</span></footer>
+  </div>
+</body>
+</html>

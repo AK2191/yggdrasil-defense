@@ -1,0 +1,51 @@
+# Native Paper-Pro-App-Prototyp
+
+Dieser Ordner enthält die erste native Qt-Quick-Quellstruktur für das reMarkable Paper Pro. Die App übernimmt die UX des lokalen HTML-Mocks, arbeitet aber in dieser Stufe vollständig lokal mit einem C++-State-Controller.
+
+## Zustände
+
+- `Bereit`
+- `Seite auswählen`
+- `Wird verarbeitet`
+- `Antwort verfügbar` mit Layout „Darunter“ oder „Rechts daneben“
+- `Fortsetzungsseite`
+- `Fehler` mit lokaler Fehlersimulation und Wiederholungsaktion
+
+`AppController::confirmSelection()` verwendet im Stage-A-Prototyp nur einen lokalen Timer. Es gibt keinen HTTP-Client und keinen API-Schlüssel in der App. Die spätere Backend-Anbindung kommt als separate Stage-B-Komponente.
+
+Der Verarbeitungstimer ist über eine Request-Generation abgesichert. `reset()` invalidiert die laufende Generation; eine verspätete Mock-Antwort darf danach keinen Zustand mehr ändern. Dieser Fall ist als manuelle Controller-Regression zu prüfen: Verarbeitung starten → während der Verarbeitung zurücksetzen → auch nach Ablauf der Mock-Verzögerung muss `Bereit` sichtbar bleiben.
+
+## Build-Voraussetzungen
+
+Die offizielle reMarkable-Dokumentation verlangt für eine grafische Qt-Quick-Anwendung einen Linux-Entwicklungsrechner, eine reine Qt-Quick-Anwendung und den exakt passenden Paper-Pro-SDK/OS-Versionsstand. Für den aktuell geprüften Zielstand gilt: Software `3.29.1.0` → Paper-Pro-Code `ferrari` → SDK/OS `6.0.112` → `remarkable-production-image-6.0.112-ferrari-public-x86_64-toolchain.sh`. Diese Zuordnung gilt nur, wenn das Gerät tatsächlich `3.29.1.0` meldet; sonst muss die passende Zeile der offiziellen SDK-Liste gewählt werden. Die offizielle Liste bietet für diesen Stand auch eine aarch64-Hostvariante; hier ist x86_64 der geplante WSL2-/Linux-Host.
+
+1. Auf dem Gerät nur ablesen: `Settings -> Software` und die installierte Software-Version notieren.
+2. Den dazugehörigen `ferrari`-SDK aus dem offiziellen Developer Portal auswählen.
+3. SDK und Qt-Buildumgebung auf einem Linux-x86_64-Host bereitstellen.
+4. Die SDK-Umgebung in einer Shell aktivieren und aus diesem Verzeichnis bauen:
+
+   ```sh
+   cmake -S . -B build
+   cmake --build build
+   ```
+
+In der aktuellen Windows-Arbeitsumgebung sind CMake, Qt/QMake und der Paper-Pro-SDK nicht vorhanden; daher wurde kein Host-Build behauptet oder durchgeführt.
+
+Der offizielle E-Ink-Start ist SDK-/Geräteabhängig und wird erst nach einem erfolgreichen Build manuell geprüft:
+
+```sh
+QT_QUICK_BACKEND=epaper ./remarkable_ai_notebook -platform epaper
+```
+
+Dieser Befehl wurde in diesem Korrekturlauf nicht ausgeführt.
+
+## Gerätesicherheit
+
+Der Entwickler-Modus wird hier weder aktiviert noch automatisiert vorbereitet. Laut offizieller Dokumentation führt das Aktivieren auf dem Paper Pro zu einem Werksreset, schwächt die Gerätesicherheit und ermöglicht SSH. Vor einer späteren manuellen Installation sind Synchronisierung/Backup und eine erneute ausdrückliche Bestätigung erforderlich.
+
+## Quellen
+
+- https://developer.remarkable.com/documentation/sdk
+- https://developer.remarkable.com/links
+- https://developer.remarkable.com/documentation/qt_epaper
+- https://developer.remarkable.com/documentation/developer-mode
