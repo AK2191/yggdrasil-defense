@@ -51,6 +51,31 @@ Fallback-Viewport und wird nicht aus einer nativen Paper-Pro-Seite behauptet.
 `DevicePageSource` ruft den Parser weiterhin nicht auf und liest weiterhin keine
 Gerätedatei.
 
+## Explizite lokale Testseiten-Vorschau
+
+Der native `DevicePageSource` bleibt absichtlich metadata-only: Er scannt nur
+Kandidaten und öffnet keine `.rm`-Datei. Für eine ausdrücklich freigegebene
+lokale Testseite gibt es deshalb die separate Tool-Funktion
+[`render_rm_preview.py`](../paper-pro-app/tools/render_rm_preview.py).
+
+Sie liest genau einen vom Nutzer angegebenen `.rm`-Pfad über `--input` oder die
+Umgebungsvariable `KI_NOTEBOOK_TEST_PAGE` und schreibt nur die mit `--output`
+angegebene lokale SVG-Datei. Ohne eine dieser expliziten Angaben passiert kein
+Zugriff; der native Mock bleibt unverändert Standard. Das Tool verwendet keinen
+HTTP-Client, keinen OpenAI-Aufruf und keinen Xochitl-Zugriff.
+
+Beispiel für einen lokalen Testlauf:
+
+```powershell
+$env:KI_NOTEBOOK_TEST_PAGE = 'C:\Pfad\zur\freigegebenen-seite.rm'
+python -B paper-pro-app/tools/render_rm_preview.py `
+  --output 'C:\Pfad\zur\lokalen-vorschau.svg'
+Remove-Item Env:KI_NOTEBOOK_TEST_PAGE
+```
+
+Private `.rm`-Dateien und daraus erzeugte SVGs dürfen nicht in Repository,
+GitHub-Actions-Artefakte, Commits oder Test-Fixtures gelangen.
+
 ## Bewusst nicht als unterstützt ausgegeben
 
 | Funktion | Status |
@@ -72,6 +97,10 @@ Insbesondere bedeutet ein erfolgreiches `rm_v6_lines_ok` nur: Die unterstützten
 Line-Blöcke konnten sicher gelesen werden. Nicht unterstützte CRDT-, Text- oder
 Layer-Informationen bleiben in `unsupported_features` sichtbar und dürfen noch
 nicht an den Backend-/OpenAI-Datenfluss übergeben werden.
+
+Eine strukturell gültige v6-Datei ohne dekodierbare Line-Blöcke erhält den
+Status `rm_v6_structure_ok_no_lines`; daraus wird kein leerer handschriftlicher
+Inhalt abgeleitet.
 
 ## Tests und Datenschutz
 

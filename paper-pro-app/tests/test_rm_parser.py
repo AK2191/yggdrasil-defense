@@ -91,6 +91,7 @@ class RmParserProofOfConceptTests(unittest.TestCase):
     def test_public_text_fixture_is_not_silently_rendered_as_ink(self):
         result = parse_rm_v6(_read_public_fixture(PUBLIC_TEXT_FIXTURE))
         self.assertTrue(result.ok, result.message)
+        self.assertEqual(result.status, "rm_v6_structure_ok_no_lines")
         self.assertEqual(result.line_count, 0)
         self.assertEqual(result.document.strokes, ())
         self.assertIn("text_document", result.unsupported_features)
@@ -111,6 +112,7 @@ class RmParserProofOfConceptTests(unittest.TestCase):
         data = V6_PREFIX + b" " * (43 - len(V6_PREFIX))
         result = parse_rm_v6(data)
         self.assertTrue(result.ok)
+        self.assertEqual(result.status, "rm_v6_structure_ok_no_lines")
         self.assertEqual(result.line_count, 0)
         self.assertEqual(result.document.strokes, ())
 

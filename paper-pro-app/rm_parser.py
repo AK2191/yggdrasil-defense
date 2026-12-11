@@ -286,7 +286,13 @@ def parse_rm_v6(data: bytes) -> ParseResult:
         return ParseResult(False, "invalid_v6_payload", f"v6-Payload konnte nicht sicher gelesen werden: {exc}", version=6, block_count=block_count, line_count=len(strokes), unsupported_features=tuple(sorted(unsupported)))
 
     document = StrokeDocument(1404, 1872, tuple(strokes), "rm_v6_line_subset")
-    return ParseResult(True, "rm_v6_lines_ok", "v6-Line-Blöcke gelesen; nicht unterstützte Szenenbestandteile bleiben sichtbar markiert.", version=6, document=document, block_count=block_count, line_count=len(strokes), unsupported_features=tuple(sorted(unsupported)))
+    if strokes:
+        status = "rm_v6_lines_ok"
+        message = "v6-Line-Blöcke gelesen; nicht unterstützte Szenenbestandteile bleiben sichtbar markiert."
+    else:
+        status = "rm_v6_structure_ok_no_lines"
+        message = "v6-Struktur gelesen, aber keine unterstützten Line-Blöcke gefunden; Inhalt bleibt außerhalb des Stroke-Subsets."
+    return ParseResult(True, status, message, version=6, document=document, block_count=block_count, line_count=len(strokes), unsupported_features=tuple(sorted(unsupported)))
 
 
 def inspect_rm_header(data: bytes) -> ParseResult:
