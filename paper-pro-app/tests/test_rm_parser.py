@@ -1,6 +1,7 @@
 import json
 import pathlib
 import re
+import struct
 import sys
 import unittest
 
@@ -8,20 +9,99 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from rm_parser import inspect_rm_header, parse_synthetic_fixture, render_svg  # noqa: E402
+from rm_parser import inspect_rm_header, parse_rm_v6, parse_synthetic_fixture, render_svg  # noqa: E402
 
 
 FIXTURE = pathlib.Path(__file__).parent / "fixtures" / "synthetic_strokes.json"
 V6_PREFIX = b"reMarkable .lines file, version=6"
+PUBLIC_FIXTURE = pathlib.Path(__file__).parent / "fixtures" / "public_dot.stroke.rm.b64"
+
+
+def _tag(index, kind):
+    return bytes(((index << 4) | kind,))
+
+
+def _crdt_id(part1=0, part2=1):
+    return bytes((part1, part2))
+
+
+def _minimal_v6_line(version):
+    point = struct.pack("<ffHHBB", 100.0, 200.0, 0, 10, 0, 255)
+    line = (
+        bytes((3,))
+        + _tag(1, 4) + struct.pack("<I", 0)
+        + _tag(2, 4) + struct.pack("<I", 0)
+        + _tag(3, 8) + struct.pack("<d", 1.0)
+        + _tag(4, 4) + struct.pack("<f", 0.0)
+        + _tag(5, 12) + struct.pack("<I", len(point)) + point
+        + _tag(6, 15) + _crdt_id()
+    )
+    item = b"".join(
+        (
+            _tag(index, 15) + _crdt_id()
+            for index in range(1, 5)
+        )
+    ) + _tag(5, 4) + struct.pack("<I", 0) + _tag(6, 12) + struct.pack("<I", len(line)) + line
+    return b"reMarkable .lines file, version=6          " + struct.pack("<I", len(item)) + bytes((0, 1, version, 5)) + item
 
 
 class RmParserProofOfConceptTests(unittest.TestCase):
-    def test_public_v6_header_is_recognized_but_payload_is_not_overclaimed(self):
+    def test_public_v6_header_is_recognized(self):
         result = inspect_rm_header(V6_PREFIX + b" " * (43 - len(V6_PREFIX)) + b"synthetic-payload")
         self.assertFalse(result.ok)
-        self.assertEqual(result.status, "v6_payload_not_implemented")
+        self.assertEqual(result.status, "v6_header_ok")
         self.assertEqual(result.version, 6)
         self.assertIsNone(result.document)
+
+    def test_public_mit_v6_fixture_decodes_line_points(self):
+        import base64
+
+        data = base64.b64decode(PUBLIC_FIXTURE.read_text(encoding="ascii"))
+        result = parse_rm_v6(data)
+        self.assertTrue(result.ok, result.message)
+        self.assertEqual(result.status, "rm_v6_lines_ok")
+        self.assertEqual(result.version, 6)
+        self.assertGreaterEqual(result.block_count, 1)
+        self.assertEqual(result.line_count, 1)
+        self.assertIsNotNone(result.document)
+        self.assertTrue(all(len(stroke.points) > 0 for stroke in result.document.strokes))
+        svg = render_svg(result.document)
+        self.assertEqual(svg.count("<polyline"), 1)
+        self.assertIn('data-source="rm_v6_line_subset"', svg)
+
+    def test_public_fixture_reports_unsupported_scene_semantics(self):
+        import base64
+
+        result = parse_rm_v6(base64.b64decode(PUBLIC_FIXTURE.read_text(encoding="ascii")))
+        self.assertIn("authors", result.unsupported_features)
+        self.assertIn("crdt_groups", result.unsupported_features)
+
+    def test_line_point_version_two_is_supported(self):
+        result = parse_rm_v6(_minimal_v6_line(2))
+        self.assertTrue(result.ok, result.message)
+        self.assertEqual(result.line_count, 1)
+        self.assertEqual(result.document.strokes[0].points[0].pressure, 1.0)
+
+    def test_empty_v6_page_is_valid_with_no_strokes(self):
+        data = V6_PREFIX + b" " * (43 - len(V6_PREFIX))
+        result = parse_rm_v6(data)
+        self.assertTrue(result.ok)
+        self.assertEqual(result.line_count, 0)
+        self.assertEqual(result.document.strokes, ())
+
+    def test_corrupted_payload_is_rejected(self):
+        import base64
+
+        data = bytearray(base64.b64decode(PUBLIC_FIXTURE.read_text(encoding="ascii")))
+        data[43] ^= 0xFF
+        result = parse_rm_v6(bytes(data))
+        self.assertFalse(result.ok)
+        self.assertEqual(result.status, "invalid_v6_payload")
+
+    def test_old_version_is_rejected_by_full_parser(self):
+        result = parse_rm_v6(b"reMarkable .lines file, version=5" + b" " * 20)
+        self.assertFalse(result.ok)
+        self.assertEqual(result.status, "unsupported_version")
 
     def test_older_version_is_rejected_explicitly(self):
         result = inspect_rm_header(b"reMarkable .lines file, version=5" + b" " * 20)
@@ -36,7 +116,7 @@ class RmParserProofOfConceptTests(unittest.TestCase):
         self.assertIsNotNone(result.document)
         self.assertEqual(len(result.document.strokes), 2)
         svg = render_svg(result.document)
-        self.assertIn('data-source="synthetic-stroke-fixture-v1"', svg)
+        self.assertIn('data-source="synthetic_fixture"', svg)
         self.assertIn("<polyline", svg)
         self.assertIn("#20211f", svg)
 
