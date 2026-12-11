@@ -75,3 +75,7 @@ Der nächste Prototypstand ist in [`PHASE2-SEITENQUELLE.md`](PHASE2-SEITENQUELLE
 
 Das Backend-Request-Schema ist für `page_id`, `image/png` als Base64, Layout, Sprache und `request_id` beschrieben und bereits im Mock-Backend validiert. Eine echte App-zu-Backend-Verbindung und eine echte Xochitl-Seitenzuordnung bleiben getrennte nächste Schritte.
 
+## Phase 3: `.rm`-Parser-/Renderer-Proof-of-Concept
+
+Die Format-Recherche und der transparente Parser-/Renderer-Vertrag sind in [`PHASE3-RM-PARSER.md`](PHASE3-RM-PARSER.md) dokumentiert. Der lokale Proof of Concept erkennt nur das öffentliche v6-Headerpräfix und rendert ein eigenes synthetisches Stroke-Modell nach SVG. Der proprietäre v6-Payload wird nicht scheinbar vollständig dekodiert. Eine spätere Integration in `DevicePageSource` setzt zuerst reproduzierbare öffentliche Testbytes und eine unabhängige Lizenzprüfung voraus.
+

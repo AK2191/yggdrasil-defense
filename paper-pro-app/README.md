@@ -27,6 +27,10 @@ Der hostseitige Vertragstest `tests/test_page_source_contract.py` prüft ohne Qt
 python -B -m unittest discover -s paper-pro-app/tests -p 'test_*.py'
 ```
 
+## Phase 3: `.rm`-Parser-/Renderer-Proof-of-Concept
+
+`rm_parser.py` erkennt das öffentlich beschriebene v6-Headerpräfix, behauptet aber ausdrücklich keine v6-Payload-Dekodierung. Für reproduzierbare Tests gibt es das eigene synthetische Stroke-Fixture-Format und einen dependency-freien SVG-Renderer. Quellen, Lizenzgrenzen und der genaue Unterstützungsumfang stehen in [`docs/PHASE3-RM-PARSER.md`](../docs/PHASE3-RM-PARSER.md). Private Gerätedateien werden nicht verwendet.
+
 ## Build-Voraussetzungen
 
 Die offizielle reMarkable-Dokumentation verlangt für eine grafische Qt-Quick-Anwendung einen Linux-Entwicklungsrechner, eine reine Qt-Quick-Anwendung und den exakt passenden Paper-Pro-SDK/OS-Versionsstand. Für den aktuell geprüften Zielstand gilt: Software `3.29.1.0` → Paper-Pro-Code `ferrari` → SDK/OS `6.0.112` → `remarkable-production-image-6.0.112-ferrari-public-x86_64-toolchain.sh`. Diese Zuordnung gilt nur, wenn das Gerät tatsächlich `3.29.1.0` meldet; sonst muss die passende Zeile der offiziellen SDK-Liste gewählt werden. Die offizielle Liste bietet für diesen Stand auch eine aarch64-Hostvariante; hier ist x86_64 der geplante WSL2-/Linux-Host.

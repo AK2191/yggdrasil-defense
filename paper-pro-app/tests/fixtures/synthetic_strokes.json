@@ -1,0 +1,26 @@
+{
+  "format": "remarkable-stroke-fixture-v1",
+  "width": 1404,
+  "height": 1872,
+  "strokes": [
+    {
+      "color": "#20211f",
+      "width": 4,
+      "points": [
+        {"x": 120, "y": 180, "pressure": 0.8},
+        {"x": 240, "y": 220, "pressure": 0.9},
+        {"x": 360, "y": 180, "pressure": 0.7}
+      ]
+    },
+    {
+      "color": "#788675",
+      "width": 12,
+      "opacity": 0.45,
+      "points": [
+        {"x": 100, "y": 300},
+        {"x": 380, "y": 300}
+      ]
+    }
+  ]
+}
+

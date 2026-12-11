@@ -692,3 +692,7 @@ Die aktuelle Phase ist in [`docs/PHASE2-SEITENQUELLE.md`](docs/PHASE2-SEITENQUEL
 
 Die offizielle Dokumentation nennt `/home/root/.local/share/remarkable/xochitl` als Dokumentablage, beschreibt Xochitl aber als proprietär und versionsabhängig. Daraus wird keine unterstützte Fähigkeit zum Auslesen der aktuell ausgewählten Seite abgeleitet. Die Auswahl des neuesten `.rm`-Kandidaten nach mtime bleibt ausdrücklich eine Heuristik. Eine sichere Seitenzuordnung und Inhaltsdekodierung bleiben ein separater read-only Proof of Concept. Der Backend-Vertrag für `page_id`, `image/png`, Layout, Sprache und Anfrage-ID ist vorbereitet und wird im lokalen Mock validiert. Die App verwendet weiterhin keinen HTTP-Client und keinen OpenAI-Schlüssel.
 
+## 21. Phase 3: `.rm`-Parser-/Renderer-Proof-of-Concept
+
+Die Format-Recherche und der begrenzte Parser-/Renderer-Stand sind in [`docs/PHASE3-RM-PARSER.md`](docs/PHASE3-RM-PARSER.md) beschrieben. Der Proof of Concept erkennt das öffentlich dokumentierte v6-Headerpräfix, dekodiert den proprietären Block-Payload aber noch nicht. Ein eigenes synthetisches Stroke-Modell kann nach SVG gerendert werden. Community-Projekte werden nur als MIT-lizenzierte Referenzen verwendet; es wird kein Fremdcode und keine private `.rm`-Datei in das Projekt übernommen.
+
