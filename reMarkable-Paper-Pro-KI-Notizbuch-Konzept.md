@@ -685,3 +685,10 @@ Für den aktuell geprüften offiziellen SDK-Stand gilt vorbehaltlich der tatsäc
 Da kein Ubuntu-/WSL2-Setup auf dem Windows-Rechner gewünscht ist, ist ein nicht-invasiver Remote-Build vorbereitet: [`docs/REMOTE-BUILD.md`](docs/REMOTE-BUILD.md) und [`.github/workflows/build-paper-pro.yml`](.github/workflows/build-paper-pro.yml). Der Workflow läuft nur manuell oder bei Änderungen an `paper-pro-app/` bzw. der Workflowdatei, verwendet den offiziellen Linux-x86_64-Runner und lädt das native Build als Artifact hoch. Er enthält keinen OpenAI-Schlüssel, keine privaten Notizinhalte, keine Geräteverbindung und keine Installationslogik für das Paper Pro.
 
 Vor einer Ausführung muss der Nutzer ein privates GitHub-Repository auswählen/erstellen und den Projektstand selbst pushen. Das Paper Pro bleibt bis zu einer späteren, ausdrücklich freigegebenen und gesicherten manuellen Installation unverändert.
+
+## 20. Phase 2: Read-only-Seitenquelle
+
+Die aktuelle Phase ist in [`docs/PHASE2-SEITENQUELLE.md`](docs/PHASE2-SEITENQUELLE.md) dokumentiert. Die native App trennt Seitenerfassung und UI jetzt über `PageSource`: `MockPageSource` liefert eine synthetische read-only-Testseite, `DevicePageSource` zeigt einen expliziten Blocker und greift nicht auf Xochitl zu.
+
+Die offizielle Dokumentation nennt `/home/root/.local/share/remarkable/xochitl` als Dokumentablage, beschreibt Xochitl aber als proprietär und versionsabhängig. Daraus wird keine unterstützte Fähigkeit zum Auslesen der aktuell ausgewählten Seite abgeleitet. Eine echte Seitenerfassung bleibt daher ein separater read-only Proof of Concept. Der Backend-Vertrag für `page_id`, `image/png`, Layout, Sprache und Anfrage-ID ist vorbereitet und wird im lokalen Mock validiert. Die App verwendet weiterhin keinen HTTP-Client und keinen OpenAI-Schlüssel.
+

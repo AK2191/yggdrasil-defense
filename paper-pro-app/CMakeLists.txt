@@ -14,6 +14,8 @@ qt_add_executable(remarkable_ai_notebook
     main.cpp
     src/AppController.cpp
     src/AppController.h
+    src/PageSource.cpp
+    src/PageSource.h
 )
 
 qt_add_qml_module(remarkable_ai_notebook
@@ -29,3 +31,4 @@ install(TARGETS remarkable_ai_notebook
     BUNDLE DESTINATION .
     RUNTIME DESTINATION bin
 )
+

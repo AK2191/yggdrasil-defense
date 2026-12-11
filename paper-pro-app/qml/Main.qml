@@ -261,7 +261,7 @@ Window {
                                 }
 
                                 Text {
-                                    text: "Seite 12 · Kundentermin"
+                                    text: appController.pageId + " · " + appController.pageTitle
                                     color: ink
                                     font.pixelSize: 16
                                     font.bold: true
@@ -588,6 +588,46 @@ Window {
                             width: parent.width
                             height: 32
                             radius: 6
+                            color: "transparent"
+                            border.color: line
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Gerätequelle prüfen"
+                                color: inkSoft
+                                font.pixelSize: 10
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: appController.useDevicePageSource()
+                            }
+                        }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 32
+                            radius: 6
+                            color: surface
+                            border.color: line
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Mock-Quelle verwenden"
+                                color: inkSoft
+                                font.pixelSize: 10
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: appController.useMockPageSource()
+                            }
+                        }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 32
+                            radius: 6
                             color: surface
                             border.color: line
 
@@ -675,6 +715,22 @@ Window {
                             font.pixelSize: 9
                             font.bold: true
                             font.letterSpacing: 1
+                        }
+
+                        Text {
+                            text: "SEITENQUELLE: " + appController.pageSourceMode.toUpperCase()
+                            color: inkFaint
+                            font.pixelSize: 9
+                            font.bold: true
+                            font.letterSpacing: 1
+                        }
+
+                        Text {
+                            text: appController.pageCaptureStatus
+                            color: inkFaint
+                            font.pixelSize: 9
+                            wrapMode: Text.WordWrap
+                            width: parent.width
                         }
 
                         Text {

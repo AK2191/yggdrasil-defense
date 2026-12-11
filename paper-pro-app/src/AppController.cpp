@@ -6,8 +6,11 @@ namespace remarkable {
 
 AppController::AppController(QObject *parent)
     : QObject(parent)
+    , m_pageSource(std::make_unique<MockPageSource>())
 {
     setAnswerDefaults();
+    const PageSourceResult result = readCurrentPage();
+    m_pageCaptureStatus = result.message;
 }
 
 QString AppController::workflowState() const
@@ -22,17 +25,30 @@ QString AppController::stateLabel() const
 
 QString AppController::statusText() const
 {
+    if (!m_errorDetail.isEmpty() && m_state == State::Error) {
+        return m_errorDetail;
+    }
     return statusTextFor(m_state);
 }
 
 QString AppController::pageId() const
 {
-    return QStringLiteral("page-12");
+    return m_currentPage.pageId;
 }
 
 QString AppController::pageTitle() const
 {
-    return QStringLiteral("Kundentermin");
+    return m_currentPage.title;
+}
+
+QString AppController::pageSourceMode() const
+{
+    return m_pageSource ? m_pageSource->mode() : QStringLiteral("unavailable");
+}
+
+QString AppController::pageCaptureStatus() const
+{
+    return m_pageCaptureStatus;
 }
 
 QString AppController::layoutMode() const
@@ -95,6 +111,14 @@ void AppController::confirmSelection()
         return;
     }
 
+    const PageSourceResult pageResult = readCurrentPage();
+    if (!pageResult.ok) {
+        m_errorDetail = pageResult.message;
+        setState(State::Error);
+        return;
+    }
+
+    m_errorDetail.clear();
     setState(State::Processing);
     const quint64 requestGeneration = ++m_requestGeneration;
 
@@ -125,6 +149,7 @@ void AppController::simulateError()
     if (busy()) {
         return;
     }
+    m_errorDetail = QStringLiteral("Mock-Fehler: Backend nicht erreichbar; keine Daten geändert.");
     setState(State::Error);
 }
 
@@ -139,9 +164,62 @@ void AppController::discardAnswer()
 void AppController::reset()
 {
     ++m_requestGeneration;
+    m_errorDetail.clear();
     m_layoutMode = QStringLiteral("below");
     emit layoutModeChanged();
     setState(State::Ready);
+}
+
+void AppController::useMockPageSource()
+{
+    if (busy()) {
+        return;
+    }
+    m_pageSource = std::make_unique<MockPageSource>();
+    const PageSourceResult result = readCurrentPage();
+    m_errorDetail.clear();
+    m_pageCaptureStatus = result.message;
+    emit pageSourceChanged();
+    setState(State::Ready);
+}
+
+void AppController::useDevicePageSource()
+{
+    if (busy()) {
+        return;
+    }
+    m_pageSource = std::make_unique<DevicePageSource>();
+    m_currentPage = {};
+    m_pageCaptureStatus = QStringLiteral("Geräte-Adapter ausgewählt; Zugriff noch nicht implementiert.");
+    m_errorDetail = QStringLiteral(
+        "Gerätequelle nicht verfügbar: Xochitl-Seitenzugriff ist in diesem Proof of Concept "
+        "nicht bestätigt. Die Originalnotiz wurde nicht verändert.");
+    emit pageChanged();
+    emit pageSourceChanged();
+    setState(State::Error);
+}
+
+PageSourceResult AppController::readCurrentPage()
+{
+    if (!m_pageSource) {
+        return PageSourceResult{
+            false,
+            {},
+            QStringLiteral("page_source_missing"),
+            QStringLiteral("Keine Seitendatenquelle ist konfiguriert.")};
+    }
+
+    const PageSourceResult result = m_pageSource->readCurrentPage();
+    if (result.ok) {
+        m_currentPage = result.snapshot;
+        m_pageCaptureStatus = result.message;
+        emit pageChanged();
+        emit pageSourceChanged();
+    } else {
+        m_pageCaptureStatus = result.message;
+        emit pageSourceChanged();
+    }
+    return result;
 }
 
 void AppController::setState(State state)
@@ -214,3 +292,4 @@ void AppController::setAnswerDefaults()
 }
 
 } // namespace remarkable
+

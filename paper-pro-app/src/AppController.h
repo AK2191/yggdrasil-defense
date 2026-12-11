@@ -4,6 +4,10 @@
 #include <QString>
 #include <QtGlobal>
 
+#include <memory>
+
+#include "PageSource.h"
+
 namespace remarkable {
 
 class AppController final : public QObject
@@ -12,8 +16,10 @@ class AppController final : public QObject
     Q_PROPERTY(QString workflowState READ workflowState NOTIFY workflowStateChanged)
     Q_PROPERTY(QString stateLabel READ stateLabel NOTIFY stateLabelChanged)
     Q_PROPERTY(QString statusText READ statusText NOTIFY statusTextChanged)
-    Q_PROPERTY(QString pageId READ pageId CONSTANT)
-    Q_PROPERTY(QString pageTitle READ pageTitle CONSTANT)
+    Q_PROPERTY(QString pageId READ pageId NOTIFY pageChanged)
+    Q_PROPERTY(QString pageTitle READ pageTitle NOTIFY pageChanged)
+    Q_PROPERTY(QString pageSourceMode READ pageSourceMode NOTIFY pageSourceChanged)
+    Q_PROPERTY(QString pageCaptureStatus READ pageCaptureStatus NOTIFY pageSourceChanged)
     Q_PROPERTY(QString layoutMode READ layoutMode WRITE setLayoutMode NOTIFY layoutModeChanged)
     Q_PROPERTY(QString answerTitle READ answerTitle NOTIFY answerChanged)
     Q_PROPERTY(QString answerMarkdown READ answerMarkdown NOTIFY answerChanged)
@@ -29,6 +35,8 @@ public:
     QString statusText() const;
     QString pageId() const;
     QString pageTitle() const;
+    QString pageSourceMode() const;
+    QString pageCaptureStatus() const;
     QString layoutMode() const;
     void setLayoutMode(const QString &mode);
     QString answerTitle() const;
@@ -43,11 +51,15 @@ public:
     Q_INVOKABLE void simulateError();
     Q_INVOKABLE void discardAnswer();
     Q_INVOKABLE void reset();
+    Q_INVOKABLE void useMockPageSource();
+    Q_INVOKABLE void useDevicePageSource();
 
 signals:
     void workflowStateChanged();
     void stateLabelChanged();
     void statusTextChanged();
+    void pageChanged();
+    void pageSourceChanged();
     void layoutModeChanged();
     void answerChanged();
     void busyChanged();
@@ -60,6 +72,7 @@ private:
     static QString stateLabelFor(State state);
     static QString statusTextFor(State state);
     void setAnswerDefaults();
+    PageSourceResult readCurrentPage();
 
     State m_state = State::Ready;
     QString m_layoutMode = QStringLiteral("below");
@@ -67,6 +80,11 @@ private:
     QString m_answerMarkdown;
     QString m_confidence;
     quint64 m_requestGeneration = 0;
+    std::unique_ptr<PageSource> m_pageSource;
+    PageSnapshot m_currentPage;
+    QString m_pageCaptureStatus;
+    QString m_errorDetail;
 };
 
 } // namespace remarkable
+

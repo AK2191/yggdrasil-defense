@@ -15,6 +15,18 @@ Dieser Ordner enthält die erste native Qt-Quick-Quellstruktur für das reMarkab
 
 Der Verarbeitungstimer ist über eine Request-Generation abgesichert. `reset()` invalidiert die laufende Generation; eine verspätete Mock-Antwort darf danach keinen Zustand mehr ändern. Dieser Fall ist als manuelle Controller-Regression zu prüfen: Verarbeitung starten → während der Verarbeitung zurücksetzen → auch nach Ablauf der Mock-Verzögerung muss `Bereit` sichtbar bleiben.
 
+## Phase 2: Seitendatenquelle
+
+`src/PageSource.h/.cpp` trennt die Seitenerfassung vom Controller. `MockPageSource` liefert eine synthetische PNG-Testseite read-only. `DevicePageSource` ist bewusst nur eine explizite Fehlerquelle: Xochitl ist proprietär, der Zugriff auf die aktuell ausgewählte Seite ist nicht bestätigt und es wird kein Xochitl-Verzeichnis geöffnet.
+
+Die QML-Teststeuerung kann den Geräte-Adapter prüfen und anschließend zur Mock-Quelle zurückkehren. Der Fehlerstatus macht sichtbar, dass keine Originalnotiz gelesen oder verändert wurde. Der aktuelle Stand und das Backend-Request-Schema sind in [`docs/PHASE2-SEITENQUELLE.md`](../docs/PHASE2-SEITENQUELLE.md) dokumentiert.
+
+Der hostseitige Vertragstest `tests/test_page_source_contract.py` prüft ohne Qt, Gerät oder Netzwerk die CMake-Verknüpfung, die synthetische PNG-Testquelle, den expliziten Device-Blocker und die sichtbaren QML-Umschalter:
+
+```powershell
+python -B -m unittest discover -s paper-pro-app/tests -p 'test_*.py'
+```
+
 ## Build-Voraussetzungen
 
 Die offizielle reMarkable-Dokumentation verlangt für eine grafische Qt-Quick-Anwendung einen Linux-Entwicklungsrechner, eine reine Qt-Quick-Anwendung und den exakt passenden Paper-Pro-SDK/OS-Versionsstand. Für den aktuell geprüften Zielstand gilt: Software `3.29.1.0` → Paper-Pro-Code `ferrari` → SDK/OS `6.0.112` → `remarkable-production-image-6.0.112-ferrari-public-x86_64-toolchain.sh`. Diese Zuordnung gilt nur, wenn das Gerät tatsächlich `3.29.1.0` meldet; sonst muss die passende Zeile der offiziellen SDK-Liste gewählt werden. Die offizielle Liste bietet für diesen Stand auch eine aarch64-Hostvariante; hier ist x86_64 der geplante WSL2-/Linux-Host.
@@ -49,3 +61,4 @@ Der Entwickler-Modus wird hier weder aktiviert noch automatisiert vorbereitet. L
 - https://developer.remarkable.com/links
 - https://developer.remarkable.com/documentation/qt_epaper
 - https://developer.remarkable.com/documentation/developer-mode
+
