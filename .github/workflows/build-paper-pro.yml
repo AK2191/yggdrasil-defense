@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "paper-pro-app/**"
+      - "backend/server.py"
       - ".github/workflows/build-paper-pro.yml"
 
 permissions:
@@ -36,7 +37,17 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
-            build-essential cmake ninja-build curl file pkg-config python3
+            build-essential cmake ninja-build curl file pkg-config python3 qt6-base-dev
+
+      - name: Test offline result and controller on host
+        shell: bash
+        run: |
+          set -euo pipefail
+          KI_NOTEBOOK_MODE=mock python3 -B -m unittest discover -s backend -p 'test_*.py'
+          env -u KI_NOTEBOOK_TEST_PAGE KI_NOTEBOOK_MODE=mock python3 -B -m unittest discover -s paper-pro-app/tests -p 'test_*.py'
+          cmake -S paper-pro-app/tests/native -B "$RUNNER_TEMP/offline-controller-test" -G Ninja
+          cmake --build "$RUNNER_TEMP/offline-controller-test"
+          ctest --test-dir "$RUNNER_TEMP/offline-controller-test" --output-on-failure
 
       - name: Download official ferrari SDK
         shell: bash

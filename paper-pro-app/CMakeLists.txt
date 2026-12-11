@@ -10,13 +10,16 @@ find_package(Qt6 REQUIRED COMPONENTS Quick)
 
 qt_standard_project_setup(REQUIRES 6.5)
 
+include(cmake/OfflineDemo.cmake)
 qt_add_executable(remarkable_ai_notebook
     main.cpp
     src/AppController.cpp
     src/AppController.h
     src/PageSource.cpp
     src/PageSource.h
+    "${offline_demo_header}"
 )
+target_include_directories(remarkable_ai_notebook PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
 qt_add_qml_module(remarkable_ai_notebook
     URI RemarkableAiNotebook
@@ -31,4 +34,3 @@ install(TARGETS remarkable_ai_notebook
     BUNDLE DESTINATION .
     RUNTIME DESTINATION bin
 )
-

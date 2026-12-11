@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QByteArray>
 #include <QString>
 #include <QtGlobal>
 
@@ -49,6 +50,8 @@ public:
     Q_INVOKABLE void confirmSelection();
     Q_INVOKABLE void simulateNoSpace();
     Q_INVOKABLE void simulateError();
+    Q_INVOKABLE void simulateEmpty();
+    Q_INVOKABLE void cancelProcessing();
     Q_INVOKABLE void discardAnswer();
     Q_INVOKABLE void reset();
     Q_INVOKABLE void useMockPageSource();
@@ -65,13 +68,13 @@ signals:
     void busyChanged();
 
 private:
-    enum class State { Ready, SelectPage, Processing, AnswerBelow, Continuation, Error };
+    enum class State { Ready, SelectPage, Processing, AnswerBelow, Continuation, Empty, Aborted, Error };
 
     void setState(State state);
     static QString stateName(State state);
     static QString stateLabelFor(State state);
     static QString statusTextFor(State state);
-    void setAnswerDefaults();
+    void applyOfflineResult(const QByteArray &json);
     PageSourceResult readCurrentPage();
 
     State m_state = State::Ready;
@@ -87,4 +90,3 @@ private:
 };
 
 } // namespace remarkable
-

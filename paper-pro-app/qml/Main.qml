@@ -154,7 +154,7 @@ Window {
                     }
 
                     Text {
-                        text: "MOCK · noch nicht verbunden"
+                        text: "OFFLINE-DEMO"
                         color: inkFaint
                         font.pixelSize: 9
                         verticalAlignment: Text.AlignVCenter
@@ -281,7 +281,8 @@ Window {
 
                                 Text {
                                     anchors.centerIn: parent
-                                    text: appController.busy ? "Wird verarbeitet …" : "✦  Antwort erzeugen"
+                                    text: appController.busy ? "Wird verarbeitet …" :
+                                          appController.workflowState === "select_page" ? "Auswahl bestätigen" : "✦  Antwort erzeugen"
                                     color: "#f4f3ef"
                                     font.pixelSize: 11
                                     font.bold: true
@@ -305,7 +306,6 @@ Window {
                                 id: answerComponent
 
                                 Column {
-                                    width: parent.width - 50
                                     spacing: 7
 
                                     Text {
@@ -318,6 +318,9 @@ Window {
 
                                     Text {
                                         text: appController.answerTitle
+                                        textFormat: Text.PlainText
+                                        width: parent.width
+                                        wrapMode: Text.Wrap
                                         color: ink
                                         font.pixelSize: 15
                                         font.bold: true
@@ -325,6 +328,7 @@ Window {
 
                                     Text {
                                         text: appController.answerMarkdown
+                                        textFormat: Text.PlainText
                                         color: inkSoft
                                         font.pixelSize: 11
                                         lineHeight: 1.35
@@ -333,9 +337,11 @@ Window {
                                     }
 
                                     Text {
-                                        text: "Antwort zu Seite 12 · keine echte API-Anfrage"
+                                        text: "Demo-Ergebnis aus einer öffentlichen Testseite"
                                         color: inkFaint
                                         font.pixelSize: 9
+                                        width: parent.width
+                                        wrapMode: Text.WordWrap
                                     }
                                 }
                             }
@@ -411,7 +417,7 @@ Window {
                                         anchors.bottomMargin: 20
                                         anchors.left: parent.left
                                         anchors.leftMargin: 20
-                                        text: "↳ Kein Platz auf Seite 12 · Original bleibt unverändert"
+                                        text: "↳ Vorschau zu Seite 12"
                                         color: green
                                         font.pixelSize: 9
                                     }
@@ -460,33 +466,39 @@ Window {
                             Rectangle {
                                 anchors.centerIn: parent
                                 width: 280
-                                height: 140
+                                height: dialogContent.implicitHeight + 32
                                 radius: 8
                                 color: "#fbfaf6"
                                 border.color: line
-                                visible: appController.workflowState === "processing" || appController.workflowState === "select_page" || appController.workflowState === "error"
+                                visible: ["processing", "select_page", "error", "empty", "aborted"].indexOf(appController.workflowState) >= 0
 
                                 Column {
+                                    id: dialogContent
                                     anchors.centerIn: parent
+                                    width: parent.width - 24
                                     spacing: 10
 
                                     Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: appController.workflowState === "processing" ? "Wird verarbeitet …" : (appController.workflowState === "error" ? "Mock-Fehler" : "Seite 12 senden?")
+                                        width: parent.width
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: appController.stateLabel
                                         color: ink
                                         font.pixelSize: 14
                                         font.bold: true
                                     }
 
                                     Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: appController.workflowState === "processing" ? "Lokaler Mock · keine Datenübertragung" : (appController.workflowState === "error" ? "Backend nicht erreichbar · keine Daten geändert" : "Die Originalnotiz bleibt geschützt.")
+                                        width: parent.width
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: appController.statusText
+                                        textFormat: Text.PlainText
+                                        wrapMode: Text.Wrap
                                         color: inkSoft
                                         font.pixelSize: 10
                                     }
 
                                     Rectangle {
-                                        visible: appController.workflowState === "select_page" || appController.workflowState === "error"
+                                        visible: !appController.busy
                                         width: 150
                                         height: 28
                                         anchors.horizontalCenter: parent.horizontalCenter
@@ -495,7 +507,7 @@ Window {
 
                                         Text {
                                             anchors.centerIn: parent
-                                            text: appController.workflowState === "error" ? "Erneut versuchen" : "Verarbeitung starten"
+                                            text: appController.workflowState === "select_page" ? "Vorschau starten" : "Erneut versuchen"
                                             color: "#f4f3ef"
                                             font.pixelSize: 10
                                             font.bold: true
@@ -503,7 +515,29 @@ Window {
 
                                         MouseArea {
                                             anchors.fill: parent
-                                            onClicked: appController.workflowState === "error" ? appController.generateAnswer() : appController.confirmSelection()
+                                            onClicked: appController.workflowState === "select_page" ? appController.confirmSelection() : appController.generateAnswer()
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        visible: appController.busy || appController.workflowState === "select_page"
+                                        width: 150
+                                        height: 28
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        radius: 5
+                                        color: surface
+                                        border.color: line
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "Abbrechen"
+                                            color: ink
+                                            font.pixelSize: 10
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            onClicked: appController.cancelProcessing()
                                         }
                                     }
                                 }
@@ -566,6 +600,7 @@ Window {
 
                                 MouseArea {
                                     anchors.fill: parent
+                                    enabled: !appController.busy
                                     onClicked: root.chooseLayout(mode)
                                 }
                             }
@@ -704,17 +739,25 @@ Window {
                             }
                         }
 
-                        Item {
-                            width: 1
-                            height: 1
-                        }
+                        Rectangle {
+                            width: parent.width
+                            height: 32
+                            radius: 6
+                            color: surface
+                            border.color: line
 
-                        Text {
-                            text: "API-SCHLÜSSEL"
-                            color: inkFaint
-                            font.pixelSize: 9
-                            font.bold: true
-                            font.letterSpacing: 1
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Seite ohne Linien simulieren"
+                                color: inkSoft
+                                font.pixelSize: 10
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: !appController.busy && appController.pageSourceMode === "mock"
+                                onClicked: appController.simulateEmpty()
+                            }
                         }
 
                         Text {
@@ -733,25 +776,9 @@ Window {
                             width: parent.width
                         }
 
-                        Text {
-                            text: "bleibt ausschließlich im Backend"
-                            color: inkSoft
-                            font.pixelSize: 10
-                            wrapMode: Text.WordWrap
-                            width: parent.width
-                        }
-
-                        Text {
-                            text: "Diese App sendet im Stage-A-Prototyp keine Daten."
-                            color: inkFaint
-                            font.pixelSize: 10
-                            wrapMode: Text.WordWrap
-                            width: parent.width
-                        }
                     }
                 }
             }
         }
     }
 }
-

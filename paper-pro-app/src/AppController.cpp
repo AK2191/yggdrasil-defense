@@ -1,5 +1,8 @@
 #include "AppController.h"
+#include "OfflineDemoData.h"
 
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTimer>
 
 namespace remarkable {
@@ -8,7 +11,6 @@ AppController::AppController(QObject *parent)
     : QObject(parent)
     , m_pageSource(std::make_unique<MockPageSource>())
 {
-    setAnswerDefaults();
     const PageSourceResult result = readCurrentPage();
     m_pageCaptureStatus = result.message;
 }
@@ -58,6 +60,9 @@ QString AppController::layoutMode() const
 
 void AppController::setLayoutMode(const QString &mode)
 {
+    if (busy()) {
+        return;
+    }
     const QString normalized = (mode == QStringLiteral("side") || mode == QStringLiteral("continuation"))
         ? mode
         : QStringLiteral("below");
@@ -111,13 +116,6 @@ void AppController::confirmSelection()
         return;
     }
 
-    const PageSourceResult pageResult = readCurrentPage();
-    if (!pageResult.ok) {
-        m_errorDetail = pageResult.message;
-        setState(State::Error);
-        return;
-    }
-
     if (pageSourceMode() == QStringLiteral("device")) {
         m_errorDetail = QStringLiteral(
             "Kandidat gefunden, aber kein Seiteninhalt gelesen: Die newest-page-candidate-Heuristik "
@@ -130,35 +128,50 @@ void AppController::confirmSelection()
     setState(State::Processing);
     const quint64 requestGeneration = ++m_requestGeneration;
 
-    // Stage A is deliberately local. The future backend client will replace
-    // this timer with an authenticated request and keep the API key off-device.
+    // Let the user exercise cancellation before applying the embedded result.
     QTimer::singleShot(700, this, [this, requestGeneration]() {
         if (requestGeneration != m_requestGeneration || m_state != State::Processing) {
             return;
         }
-        setState(m_layoutMode == QStringLiteral("continuation")
-                     ? State::Continuation
-                     : State::AnswerBelow);
+        if (m_layoutMode == QStringLiteral("continuation")) {
+            applyOfflineResult(offline_demo::continuation);
+        } else if (m_layoutMode == QStringLiteral("side")) {
+            applyOfflineResult(offline_demo::side);
+        } else {
+            applyOfflineResult(offline_demo::below);
+        }
     });
 }
 
 void AppController::simulateNoSpace()
 {
-    if (busy()) {
+    if (busy() || pageSourceMode() != QStringLiteral("mock")) {
         return;
     }
-    m_layoutMode = QStringLiteral("continuation");
-    emit layoutModeChanged();
-    setState(State::Continuation);
+    applyOfflineResult(offline_demo::continuation);
 }
 
 void AppController::simulateError()
 {
-    if (busy()) {
+    if (busy() || pageSourceMode() != QStringLiteral("mock")) {
         return;
     }
-    m_errorDetail = QStringLiteral("Mock-Fehler: Backend nicht erreichbar; keine Daten geändert.");
-    setState(State::Error);
+    applyOfflineResult(offline_demo::failure);
+}
+
+void AppController::simulateEmpty()
+{
+    if (!busy() && pageSourceMode() == QStringLiteral("mock")) {
+        applyOfflineResult(offline_demo::empty);
+    }
+}
+
+void AppController::cancelProcessing()
+{
+    if (busy() || m_state == State::SelectPage) {
+        ++m_requestGeneration;
+        setState(State::Aborted);
+    }
 }
 
 void AppController::discardAnswer()
@@ -235,11 +248,19 @@ PageSourceResult AppController::readCurrentPage()
 void AppController::setState(State state)
 {
     if (m_state == state) {
+        if (state == State::Error) {
+            emit statusTextChanged();
+        }
         return;
     }
     const bool wasBusy = busy();
     const bool hadAnswer = hasAnswer();
     m_state = state;
+    if (!hasAnswer()) {
+        m_answerTitle.clear();
+        m_answerMarkdown.clear();
+        m_confidence.clear();
+    }
     emit workflowStateChanged();
     emit stateLabelChanged();
     emit statusTextChanged();
@@ -259,6 +280,8 @@ QString AppController::stateName(State state)
     case State::Processing: return QStringLiteral("processing");
     case State::AnswerBelow: return QStringLiteral("answer_below");
     case State::Continuation: return QStringLiteral("continuation");
+    case State::Empty: return QStringLiteral("empty");
+    case State::Aborted: return QStringLiteral("aborted");
     case State::Error: return QStringLiteral("error");
     }
     return QStringLiteral("error");
@@ -272,6 +295,8 @@ QString AppController::stateLabelFor(State state)
     case State::Processing: return QStringLiteral("Wird verarbeitet");
     case State::AnswerBelow: return QStringLiteral("Antwort verfügbar");
     case State::Continuation: return QStringLiteral("Fortsetzungsseite");
+    case State::Empty: return QStringLiteral("Keine Linien erkannt");
+    case State::Aborted: return QStringLiteral("Abgebrochen");
     case State::Error: return QStringLiteral("Fehler");
     }
     return QStringLiteral("Fehler");
@@ -280,26 +305,60 @@ QString AppController::stateLabelFor(State state)
 QString AppController::statusTextFor(State state)
 {
     switch (state) {
-    case State::Ready: return QStringLiteral("Seite 12 ist ausgewählt. Die Originalhandschrift bleibt unverändert.");
-    case State::SelectPage: return QStringLiteral("Prüfe Seite 12 und bestätige die bewusste Verarbeitung.");
-    case State::Processing: return QStringLiteral("Lokaler Mock: Paper-Pro-App → Backend → OpenAI-API.");
-    case State::AnswerBelow: return QStringLiteral("Die Mock-Antwort kann unterhalb der Originalnotiz eingefügt werden.");
-    case State::Continuation: return QStringLiteral("Kein Platz – Antwort wird auf Seite 13 fortgeführt. Original bleibt unverändert.");
+    case State::Ready: return QStringLiteral("Bereit für eine lokale Vorschau.");
+    case State::SelectPage: return QStringLiteral("Bestätige die Auswahl für die lokale Vorschau.");
+    case State::Processing: return QStringLiteral("Das lokale Mock-Ergebnis wird geladen.");
+    case State::AnswerBelow: return QStringLiteral("Das lokale Mock-Ergebnis ist verfügbar.");
+    case State::Continuation: return QStringLiteral("Das Mock-Ergebnis erscheint auf der Vorschau-Fortsetzungsseite.");
+    case State::Empty: return QStringLiteral("Der Parser hat keine unterstützten Linien gefunden.");
+    case State::Aborted: return QStringLiteral("Starte die Vorschau bei Bedarf erneut.");
     case State::Error: return QStringLiteral("Fehler. Bitte Auswahl prüfen und erneut versuchen.");
     }
     return QStringLiteral("Unbekannter Zustand.");
 }
 
-void AppController::setAnswerDefaults()
+void AppController::applyOfflineResult(const QByteArray &json)
 {
-    m_answerTitle = QStringLiteral("Vorbereitung für den Kundentermin");
-    m_answerMarkdown = QStringLiteral(
-        "Bereite dich mit einer kurzen Checkliste vor:\n"
-        "• Ziel und gewünschtes Ergebnis notieren.\n"
-        "• Die wichtigsten Fragen vorbereiten.\n"
-        "• Relevante Unterlagen bereitlegen.");
-    m_confidence = QStringLiteral("high");
+    const QJsonObject result = QJsonDocument::fromJson(json).object();
+    const QString status = result.value(QStringLiteral("status")).toString();
+    const bool ok = result.value(QStringLiteral("ok")).toBool();
+    const QJsonObject answer = result.value(QStringLiteral("backend_response")).toObject();
+    const bool isMock = answer.value(QStringLiteral("mode")).toString() == QStringLiteral("mock");
+    if (ok && isMock && status == QStringLiteral("no_supported_lines")) {
+        setState(State::Empty);
+        return;
+    }
+    if (!ok && status == QStringLiteral("simulated_timeout")) {
+        m_errorDetail = QStringLiteral("Zeitüberschreitung im lokalen Demo-Backend. Bitte erneut versuchen.");
+        setState(State::Error);
+        return;
+    }
+    const QString title = answer.value(QStringLiteral("title")).toString();
+    const QString body = answer.value(QStringLiteral("answer_markdown")).toString();
+    const QString layout = answer.value(QStringLiteral("layout_hint")).toString();
+    const bool continuation = layout == QStringLiteral("continuation");
+    if (!ok || !isMock || status != QStringLiteral("mock_response_ready")
+        || title.trimmed().isEmpty() || body.trimmed().isEmpty()
+        || (layout != QStringLiteral("append_below") && layout != QStringLiteral("side") && !continuation)
+        || (continuation && !answer.value(QStringLiteral("continuation_allowed")).toBool())) {
+        m_errorDetail = QStringLiteral("Das lokale Demo-Ergebnis hat ein ungültiges Format.");
+        setState(State::Error);
+        return;
+    }
+
+    m_answerTitle = title;
+    m_answerMarkdown = body;
+    m_confidence = answer.value(QStringLiteral("confidence")).toString();
+    const QString layoutMode = layout == QStringLiteral("append_below") ? QStringLiteral("below") : layout;
+    if (m_layoutMode != layoutMode) {
+        m_layoutMode = layoutMode;
+        emit layoutModeChanged();
+    }
+    const bool hadAnswer = hasAnswer();
+    setState(continuation ? State::Continuation : State::AnswerBelow);
+    if (hadAnswer) {
+        emit answerChanged();
+    }
 }
 
 } // namespace remarkable
-

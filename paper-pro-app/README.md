@@ -11,7 +11,15 @@ Dieser Ordner enthält die erste native Qt-Quick-Quellstruktur für das reMarkab
 - `Fortsetzungsseite`
 - `Fehler` mit lokaler Fehlersimulation und Wiederholungsaktion
 
-`AppController::confirmSelection()` verwendet im Stage-A-Prototyp nur einen lokalen Timer. Es gibt keinen HTTP-Client und keinen API-Schlüssel in der App. Die spätere Backend-Anbindung kommt als separate Stage-B-Komponente.
+`Antwort erzeugen → Vorschau starten` zeigt ein strukturiertes Offline-Mock-Ergebnis
+im gewählten Layout. Der Build erzeugt das Ergebnis mit dem Python-Adapter und
+öffentlichen Testseiten und bindet es ein. Die App liest es zur Laufzeit aus dem
+Programm. Die sichtbare Kundentermin-Notiz bleibt eine separate Layout-Demo.
+
+Mit „Seite ohne Linien simulieren“ lässt sich der Leerfall prüfen, mit „Fehler
+simulieren“ eine Zeitüberschreitung. „Abbrechen“ ist bei der Auswahl und während
+der Verarbeitung sichtbar. Verwerfen und Zurücksetzen entfernen die Vorschau.
+Der native Controller-Test läuft im Ferrari-Workflow auf dem Linux-Host.
 
 Der Verarbeitungstimer ist über eine Request-Generation abgesichert. `reset()` invalidiert die laufende Generation; eine verspätete Mock-Antwort darf danach keinen Zustand mehr ändern. Dieser Fall ist als manuelle Controller-Regression zu prüfen: Verarbeitung starten → während der Verarbeitung zurücksetzen → auch nach Ablauf der Mock-Verzögerung muss `Bereit` sichtbar bleiben.
 
@@ -49,7 +57,7 @@ Die offizielle reMarkable-Dokumentation verlangt für eine grafische Qt-Quick-An
 
 1. Auf dem Gerät nur ablesen: `Settings -> Software` und die installierte Software-Version notieren.
 2. Den dazugehörigen `ferrari`-SDK aus dem offiziellen Developer Portal auswählen.
-3. SDK und Qt-Buildumgebung auf einem Linux-x86_64-Host bereitstellen.
+3. SDK, Qt-Buildumgebung und Python 3.10+ auf einem Linux-x86_64-Host bereitstellen.
 4. Die SDK-Umgebung in einer Shell aktivieren und aus diesem Verzeichnis bauen:
 
    ```sh

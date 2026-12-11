@@ -57,6 +57,14 @@ das Backend nicht auf. Bestehende Ausgaben werden nur mit `--force` ersetzt.
 
 ## Datenschutz und Grenze
 
+Für die [native Qt-Vorschau](../paper-pro-app/README.md) erzeugt der Build mit
+demselben Adapter Demo-JSON aus zwei öffentlichen MIT-Fixtures. Qt liest das
+eingebettete JSON und zeigt Titel und Antworttext mit Mock-Kennzeichnung im
+gewählten Vorschau-Layout an. `no_supported_lines` zeigt einen eigenen Leerzustand.
+Die Testaktionen prüfen Zeitüberschreitung und Leerfall. Abbrechen invalidiert
+die laufende Vorschauanfrage im Controller. Python und das lokale Ergebnis auf
+Datenträger werden nur für den Build mit öffentlichen Eingaben benötigt.
+
 - `backend/server.py` akzeptiert den neuen Vertrag nur als lokalen Stroke-v6-
   Mock; der native Client erhält weiterhin keinen HTTP-Client.
 - `OPENAI_API_KEY` wird von dieser Kette nicht gelesen und es gibt keinen

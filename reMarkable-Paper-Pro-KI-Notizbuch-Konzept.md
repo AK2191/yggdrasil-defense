@@ -702,4 +702,16 @@ Für eine ausdrücklich freigegebene lokale Testseite existiert zusätzlich eine
 
 Der nächste nicht-invasive Teststand ist in [`docs/LOCAL-BACKEND-CHAIN.md`](docs/LOCAL-BACKEND-CHAIN.md) dokumentiert. [`paper-pro-app/tools/local_backend_chain.py`](paper-pro-app/tools/local_backend_chain.py) verbindet eine ausdrücklich angegebene `.rm`-Datei mit dem begrenzten v6-Parser, übergibt ausschließlich Zähler und Parser-Metadaten an einen separaten `rm_v6_strokes`-Vertrag und validiert die deterministische Mock-Antwort. Die Antwort ist mit `mode: "mock"` markiert und behauptet weder OCR noch erkannte Notizinhalte. Leere Seiten bleiben ein sicherer `no_supported_lines`-Fall.
 
-Die Kette ist standardmäßig offline, liest `OPENAI_API_KEY` nicht, öffnet keinen Socket und ist nicht Teil der nativen Paper-Pro-App. Sie ist für lokale, opt-in Testdaten gedacht; private `.rm`-Dateien und daraus erzeugte JSON-/SVG-Dateien werden nicht in Repository, Commits, CI-Artefakte oder Logs übernommen. Ein späterer echter Cloud-Schritt bleibt ein separater, TLS-geschützter Backend-Ausbau mit ausdrücklicher Nutzerfreigabe.
+Die Kette verarbeitet lokale, explizit gewählte Testdaten. Private `.rm`-Dateien
+und daraus erzeugte JSON-/SVG-Dateien bleiben lokal. Der spätere Cloud-Schritt
+setzt einen TLS-geschützten Backend-Ausbau und ausdrückliche Nutzerfreigabe voraus.
+
+## 23. Strukturierte Mock-Antwort in Qt Quick
+
+Der Build erzeugt mit dem Offline-Adapter aus öffentlichen Testseiten
+Demo-JSON und bindet es in die App ein. Die Qt-Quick-Vorschau zeigt die
+strukturierte Antwort unterhalb der Beispielnotiz, rechts daneben oder auf
+einer simulierten Fortsetzungsseite. Leerlauf, Abbruch, keine unterstützten
+Linien und Zeitüberschreitung sind sichtbar. Die App benötigt zur Laufzeit
+für die Demo weder einen Dateipfad noch eine Netzwerkverbindung.
+Bedienung und Grenzen stehen in der [App-README](paper-pro-app/README.md).
