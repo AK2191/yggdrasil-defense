@@ -75,7 +75,15 @@ Der nächste Prototypstand ist in [`PHASE2-SEITENQUELLE.md`](PHASE2-SEITENQUELLE
 
 Das Backend-Request-Schema ist für `page_id`, `image/png` als Base64, Layout, Sprache und `request_id` beschrieben und bereits im Mock-Backend validiert. Eine echte App-zu-Backend-Verbindung und eine echte Xochitl-Seitenzuordnung bleiben getrennte nächste Schritte.
 
+Für den nächsten lokalen Testschritt gibt es zusätzlich
+[`LOCAL-BACKEND-CHAIN.md`](LOCAL-BACKEND-CHAIN.md) und
+[`paper-pro-app/tools/local_backend_chain.py`](../paper-pro-app/tools/local_backend_chain.py).
+Die Kette übergibt ausschließlich Parser-Metadaten an einen separaten
+`rm_v6_strokes`-Vertrag. Sie bleibt offline, liefert eine deterministische
+`mode: "mock"`-Antwort ohne OCR-Behauptung und erzeugt keine native
+Seitenänderung. Der `image/png`-Vertrag und der spätere OpenAI-Adapter bleiben
+davon getrennt.
+
 ## Phase 3: `.rm`-Parser-/Renderer-Proof-of-Concept
 
 Die Format-Recherche, vier öffentliche MIT-Fixtures und der transparente Parser-/Renderer-Vertrag sind in [`PHASE3-RM-PARSER.md`](PHASE3-RM-PARSER.md) dokumentiert. Der lokale Proof of Concept dekodiert den begrenzten v6-Line-Subset mit Punktversion 1/2 und rendert sichere Strokes nach SVG. Layer-, Text-, Tombstone-/CRDT- und Template-Semantik wird nicht stillschweigend interpretiert. Eine spätere Integration in `DevicePageSource` setzt weiterhin einen separaten read-only Gerätetest und eine unabhängige Lizenzprüfung voraus.
-

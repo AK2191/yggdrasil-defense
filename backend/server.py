@@ -25,6 +25,7 @@ MAX_IDEMPOTENCY_ENTRIES = 128
 DEFAULT_MODEL = "gpt-6.3-astra"
 VALID_CONFIDENCES = {"high", "medium", "low"}
 VALID_LAYOUTS = {"append_below", "side", "continuation"}
+VALID_STROKE_SOURCES = {"rm_v6_strokes"}
 _response_cache: OrderedDict[str, tuple[str, dict[str, Any]]] = OrderedDict()
 _response_cache_lock = threading.Lock()
 
@@ -99,6 +100,59 @@ def validate_request(payload: Any) -> dict[str, Any]:
     return payload
 
 
+def _validate_layout(payload: dict[str, Any]) -> None:
+    layout = payload.get("layout")
+    if not isinstance(layout, dict) or layout.get("preferred") not in VALID_LAYOUTS:
+        raise NotebookError("layout.preferred must be append_below, side or continuation.")
+    continuation_allowed = layout.get("continuation_allowed", True)
+    if not isinstance(continuation_allowed, bool):
+        raise NotebookError("layout.continuation_allowed must be boolean.")
+    if layout["preferred"] == "continuation" and not continuation_allowed:
+        raise NotebookError("continuation layout requires continuation_allowed=true.")
+
+
+def validate_stroke_request(payload: Any) -> dict[str, Any]:
+    """Validate the offline adapter's decoded-stroke extension.
+
+    This is deliberately separate from ``validate_request``: a decoded stroke
+    model is not an image and must never be labelled as ``image/png``.
+    """
+
+    if not isinstance(payload, dict):
+        raise NotebookError("Stroke request must be a JSON object.")
+    required = ("page_id", "source", "stroke_model", "layout")
+    missing = [key for key in required if key not in payload]
+    if missing:
+        raise NotebookError("Missing fields: " + ", ".join(missing))
+    if not isinstance(payload["page_id"], str) or not payload["page_id"].strip():
+        raise NotebookError("page_id must be a non-empty string.")
+    if payload["source"] not in VALID_STROKE_SOURCES:
+        raise NotebookError("source must be rm_v6_strokes.")
+    model = payload["stroke_model"]
+    if not isinstance(model, dict):
+        raise NotebookError("stroke_model must be an object.")
+    if model.get("format_version") != 6:
+        raise NotebookError("stroke_model.format_version must be 6.")
+    for field in ("block_count", "line_count", "point_count"):
+        value = model.get(field)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise NotebookError(f"stroke_model.{field} must be a non-negative integer.")
+    if not isinstance(model.get("unsupported_features", []), list) or not all(
+        isinstance(item, str) for item in model.get("unsupported_features", [])
+    ):
+        raise NotebookError("stroke_model.unsupported_features must be a list of strings.")
+    if "request_id" in payload and (
+        not isinstance(payload["request_id"], str) or not payload["request_id"].strip()
+    ):
+        raise NotebookError("request_id must be a non-empty string.")
+    if "language_hint" in payload and (
+        not isinstance(payload["language_hint"], str) or not payload["language_hint"].strip()
+    ):
+        raise NotebookError("language_hint must be a non-empty string.")
+    _validate_layout(payload)
+    return payload
+
+
 def mock_response(payload: dict[str, Any]) -> dict[str, Any]:
     preferred = payload["layout"]["preferred"]
     response = {
@@ -113,6 +167,38 @@ def mock_response(payload: dict[str, Any]) -> dict[str, Any]:
         ),
         "confidence": "high",
         "uncertainties": [],
+        "needs_follow_up": False,
+        "follow_up_question": None,
+        "layout_hint": preferred,
+        "continuation_allowed": bool(payload["layout"].get("continuation_allowed", True)),
+        "mode": "mock",
+    }
+    return validate_response(response)
+
+
+def mock_stroke_response(payload: dict[str, Any]) -> dict[str, Any]:
+    """Return a deterministic, explicitly non-OCR response for stroke data."""
+
+    preferred = payload["layout"]["preferred"]
+    line_count = payload["stroke_model"]["line_count"]
+    if line_count:
+        answer = (
+            "Lokaler Mock: Die freigegebene Seite wurde als Stroke-Geometrie "
+            f"mit {line_count} Linie(n) verarbeitet. Keine OCR- oder "
+            "Inhaltsaussage wurde erzeugt."
+        )
+    else:
+        answer = (
+            "Lokaler Mock: Es wurden keine unterstützten Linien gefunden. "
+            "Daraus wird keine Notiz oder Inhaltsaussage abgeleitet."
+        )
+    response = {
+        "request_id": payload.get("request_id", "local-stroke-mock"),
+        "language": payload.get("language_hint", "de"),
+        "title": "Lokaler Stroke-Mock",
+        "answer_markdown": answer,
+        "confidence": "low",
+        "uncertainties": ["Das Stroke-Modell enthält keine erkannte Textbedeutung."],
         "needs_follow_up": False,
         "follow_up_question": None,
         "layout_hint": preferred,
@@ -248,6 +334,15 @@ def process_payload(payload: Any) -> dict[str, Any]:
     """
     validated = validate_request(payload)
     return openai_response(validated) if mode() == "openai" else mock_response(validated)
+
+
+def process_stroke_model(payload: Any) -> dict[str, Any]:
+    """Process decoded strokes locally; this path never calls OpenAI."""
+
+    validated = validate_stroke_request(payload)
+    if mode() == "openai":
+        raise NotebookError("The local stroke-model adapter is mock-only; no OpenAI call is allowed.", 503)
+    return mock_stroke_response(validated)
 
 
 def process_request(payload: Any, raw_body: bytes, idempotency_header: str | None = None) -> dict[str, Any]:

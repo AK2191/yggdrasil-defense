@@ -36,6 +36,13 @@ oder `--input` an [`tools/render_rm_preview.py`](tools/render_rm_preview.py)
 übergeben werden. Das Tool ist getrennt von `DevicePageSource`, schreibt nur eine
 angegebene lokale SVG-Datei und bleibt ohne Konfiguration inaktiv.
 
+Die lokale Offline-Kette [`tools/local_backend_chain.py`](tools/local_backend_chain.py)
+führt denselben Parser-Stand anschließend in den separaten `rm_v6_strokes`-
+Mock-Vertrag. Sie schreibt ein strukturiertes JSON-Ergebnis und optional SVG,
+behauptet keine OCR-Erkennung und verwendet weder Netzwerk noch API-Schlüssel.
+Details und Fehler-/Abbruchsimulationen stehen in
+[`docs/LOCAL-BACKEND-CHAIN.md`](../docs/LOCAL-BACKEND-CHAIN.md).
+
 ## Build-Voraussetzungen
 
 Die offizielle reMarkable-Dokumentation verlangt für eine grafische Qt-Quick-Anwendung einen Linux-Entwicklungsrechner, eine reine Qt-Quick-Anwendung und den exakt passenden Paper-Pro-SDK/OS-Versionsstand. Für den aktuell geprüften Zielstand gilt: Software `3.29.1.0` → Paper-Pro-Code `ferrari` → SDK/OS `6.0.112` → `remarkable-production-image-6.0.112-ferrari-public-x86_64-toolchain.sh`. Diese Zuordnung gilt nur, wenn das Gerät tatsächlich `3.29.1.0` meldet; sonst muss die passende Zeile der offiziellen SDK-Liste gewählt werden. Die offizielle Liste bietet für diesen Stand auch eine aarch64-Hostvariante; hier ist x86_64 der geplante WSL2-/Linux-Host.
@@ -70,4 +77,3 @@ Der Entwickler-Modus wird hier weder aktiviert noch automatisiert vorbereitet. L
 - https://developer.remarkable.com/links
 - https://developer.remarkable.com/documentation/qt_epaper
 - https://developer.remarkable.com/documentation/developer-mode
-

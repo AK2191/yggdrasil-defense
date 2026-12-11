@@ -18,6 +18,23 @@ def payload(layout="append_below"):
     }
 
 
+def stroke_payload(layout="append_below", line_count=2):
+    return {
+        "request_id": "stroke-test-request",
+        "page_id": "local-approved-page",
+        "source": "rm_v6_strokes",
+        "stroke_model": {
+            "format_version": 6,
+            "block_count": 4,
+            "line_count": line_count,
+            "point_count": 8 if line_count else 0,
+            "unsupported_features": ["layers"],
+        },
+        "layout": {"preferred": layout, "continuation_allowed": True},
+        "language_hint": "de",
+    }
+
+
 class BackendPrototypeTests(unittest.TestCase):
     def tearDown(self):
         with server._response_cache_lock:
@@ -119,6 +136,49 @@ class BackendPrototypeTests(unittest.TestCase):
                 os.environ["KI_NOTEBOOK_MODE"] = old_mode
             if old_key is not None:
                 os.environ["OPENAI_API_KEY"] = old_key
+
+    def test_stroke_model_contract_returns_deterministic_mock_without_ocr_claim(self):
+        old_mode = os.environ.pop("KI_NOTEBOOK_MODE", None)
+        try:
+            response = server.process_stroke_model(stroke_payload())
+        finally:
+            if old_mode is not None:
+                os.environ["KI_NOTEBOOK_MODE"] = old_mode
+        self.assertEqual(response["mode"], "mock")
+        self.assertEqual(response, server.process_stroke_model(stroke_payload()))
+        self.assertIn("Keine OCR-", response["answer_markdown"])
+
+    def test_stroke_layout_variants_are_preserved(self):
+        for layout in ("append_below", "side", "continuation"):
+            response = server.process_stroke_model(stroke_payload(layout))
+            self.assertEqual(response["layout_hint"], layout)
+
+    def test_empty_stroke_model_is_safe_and_does_not_invent_content(self):
+        response = server.process_stroke_model(stroke_payload(line_count=0))
+        self.assertIn("keine unterstützten Linien", response["answer_markdown"])
+        self.assertEqual(response["confidence"], "low")
+
+    def test_invalid_stroke_schema_is_rejected(self):
+        invalid = stroke_payload()
+        invalid["stroke_model"]["point_count"] = "8"
+        with self.assertRaisesRegex(server.NotebookError, "point_count"):
+            server.validate_stroke_request(invalid)
+        invalid = stroke_payload()
+        invalid["source"] = "image/png"
+        with self.assertRaisesRegex(server.NotebookError, "source"):
+            server.validate_stroke_request(invalid)
+
+    def test_stroke_adapter_refuses_openai_mode(self):
+        old_mode = os.environ.get("KI_NOTEBOOK_MODE")
+        os.environ["KI_NOTEBOOK_MODE"] = "openai"
+        try:
+            with self.assertRaisesRegex(server.NotebookError, "mock-only"):
+                server.process_stroke_model(stroke_payload())
+        finally:
+            if old_mode is None:
+                os.environ.pop("KI_NOTEBOOK_MODE", None)
+            else:
+                os.environ["KI_NOTEBOOK_MODE"] = old_mode
 
 
 if __name__ == "__main__":

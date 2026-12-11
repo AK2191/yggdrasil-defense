@@ -698,3 +698,8 @@ Die Format-Recherche, vier öffentliche MIT-Fixtures und der begrenzte Decoder-/
 
 Für eine ausdrücklich freigegebene lokale Testseite existiert zusätzlich eine getrennte Tool-Funktion [`paper-pro-app/tools/render_rm_preview.py`](paper-pro-app/tools/render_rm_preview.py). Sie wird nur über `KI_NOTEBOOK_TEST_PAGE` oder `--input` aktiviert, erzeugt eine lokale SVG-Vorschau und bleibt vom nativen Mock, vom Backend und vom OpenAI-Datenfluss getrennt. Private Testdateien dürfen nicht in Repository, Commits oder CI-Artefakte gelangen.
 
+## 22. Lokale Backend-Kette für das Stroke-Modell
+
+Der nächste nicht-invasive Teststand ist in [`docs/LOCAL-BACKEND-CHAIN.md`](docs/LOCAL-BACKEND-CHAIN.md) dokumentiert. [`paper-pro-app/tools/local_backend_chain.py`](paper-pro-app/tools/local_backend_chain.py) verbindet eine ausdrücklich angegebene `.rm`-Datei mit dem begrenzten v6-Parser, übergibt ausschließlich Zähler und Parser-Metadaten an einen separaten `rm_v6_strokes`-Vertrag und validiert die deterministische Mock-Antwort. Die Antwort ist mit `mode: "mock"` markiert und behauptet weder OCR noch erkannte Notizinhalte. Leere Seiten bleiben ein sicherer `no_supported_lines`-Fall.
+
+Die Kette ist standardmäßig offline, liest `OPENAI_API_KEY` nicht, öffnet keinen Socket und ist nicht Teil der nativen Paper-Pro-App. Sie ist für lokale, opt-in Testdaten gedacht; private `.rm`-Dateien und daraus erzeugte JSON-/SVG-Dateien werden nicht in Repository, Commits, CI-Artefakte oder Logs übernommen. Ein späterer echter Cloud-Schritt bleibt ein separater, TLS-geschützter Backend-Ausbau mit ausdrücklicher Nutzerfreigabe.
