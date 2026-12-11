@@ -15,6 +15,16 @@ from rm_parser import inspect_rm_header, parse_rm_v6, parse_synthetic_fixture, r
 FIXTURE = pathlib.Path(__file__).parent / "fixtures" / "synthetic_strokes.json"
 V6_PREFIX = b"reMarkable .lines file, version=6"
 PUBLIC_FIXTURE = pathlib.Path(__file__).parent / "fixtures" / "public_dot.stroke.rm.b64"
+PUBLIC_LAYER_FIXTURE = pathlib.Path(__file__).parent / "fixtures" / "public_layers.rm.b64"
+PUBLIC_TEXT_FIXTURE = pathlib.Path(__file__).parent / "fixtures" / "public_text_multiple_lines.rm.b64"
+PUBLIC_V2_FIXTURE = pathlib.Path(__file__).parent / "fixtures" / "public_lines_v2.rm.b64"
+
+
+def _read_public_fixture(path):
+    import base64
+
+    encoded = "".join(path.read_text(encoding="ascii").split())
+    return base64.b64decode(encoded, validate=True)
 
 
 def _tag(index, kind):
@@ -54,10 +64,7 @@ class RmParserProofOfConceptTests(unittest.TestCase):
         self.assertIsNone(result.document)
 
     def test_public_mit_v6_fixture_decodes_line_points(self):
-        import base64
-
-        data = base64.b64decode(PUBLIC_FIXTURE.read_text(encoding="ascii"))
-        result = parse_rm_v6(data)
+        result = parse_rm_v6(_read_public_fixture(PUBLIC_FIXTURE))
         self.assertTrue(result.ok, result.message)
         self.assertEqual(result.status, "rm_v6_lines_ok")
         self.assertEqual(result.version, 6)
@@ -70,11 +77,29 @@ class RmParserProofOfConceptTests(unittest.TestCase):
         self.assertIn('data-source="rm_v6_line_subset"', svg)
 
     def test_public_fixture_reports_unsupported_scene_semantics(self):
-        import base64
-
-        result = parse_rm_v6(base64.b64decode(PUBLIC_FIXTURE.read_text(encoding="ascii")))
+        result = parse_rm_v6(_read_public_fixture(PUBLIC_FIXTURE))
         self.assertIn("authors", result.unsupported_features)
         self.assertIn("crdt_groups", result.unsupported_features)
+
+    def test_public_layers_fixture_decodes_strokes_and_marks_layers(self):
+        result = parse_rm_v6(_read_public_fixture(PUBLIC_LAYER_FIXTURE))
+        self.assertTrue(result.ok, result.message)
+        self.assertEqual(result.line_count, 2)
+        self.assertIn("layers", result.unsupported_features)
+        self.assertGreaterEqual(len(result.document.strokes), 2)
+
+    def test_public_text_fixture_is_not_silently_rendered_as_ink(self):
+        result = parse_rm_v6(_read_public_fixture(PUBLIC_TEXT_FIXTURE))
+        self.assertTrue(result.ok, result.message)
+        self.assertEqual(result.line_count, 0)
+        self.assertEqual(result.document.strokes, ())
+        self.assertIn("text_document", result.unsupported_features)
+
+    def test_public_line_version_two_fixture_decodes_multiple_strokes(self):
+        result = parse_rm_v6(_read_public_fixture(PUBLIC_V2_FIXTURE))
+        self.assertTrue(result.ok, result.message)
+        self.assertEqual(result.line_count, 10)
+        self.assertTrue(all(stroke.points for stroke in result.document.strokes))
 
     def test_line_point_version_two_is_supported(self):
         result = parse_rm_v6(_minimal_v6_line(2))
@@ -90,9 +115,7 @@ class RmParserProofOfConceptTests(unittest.TestCase):
         self.assertEqual(result.document.strokes, ())
 
     def test_corrupted_payload_is_rejected(self):
-        import base64
-
-        data = bytearray(base64.b64decode(PUBLIC_FIXTURE.read_text(encoding="ascii")))
+        data = bytearray(_read_public_fixture(PUBLIC_FIXTURE))
         data[43] ^= 0xFF
         result = parse_rm_v6(bytes(data))
         self.assertFalse(result.ok)

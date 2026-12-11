@@ -29,7 +29,7 @@ python -B -m unittest discover -s paper-pro-app/tests -p 'test_*.py'
 
 ## Phase 3: `.rm`-Parser-/Renderer-Proof-of-Concept
 
-`rm_parser.py` erkennt das öffentlich beschriebene v6-Headerpräfix, behauptet aber ausdrücklich keine v6-Payload-Dekodierung. Für reproduzierbare Tests gibt es das eigene synthetische Stroke-Fixture-Format und einen dependency-freien SVG-Renderer. Quellen, Lizenzgrenzen und der genaue Unterstützungsumfang stehen in [`docs/PHASE3-RM-PARSER.md`](../docs/PHASE3-RM-PARSER.md). Private Gerätedateien werden nicht verwendet.
+`rm_parser.py` dekodiert den begrenzten, öffentlich reproduzierten v6-Line-Subset (Header, Line-Blocks, Punktversion 1/2) und rendert nur sichere Ink-Strokes nach SVG. Vier öffentliche MIT-Fixtures sowie synthetische Fehlerfälle werden ohne Gerätedateien getestet. Quellen, Lizenzgrenzen und der genaue Unterstützungsumfang stehen in [`docs/PHASE3-RM-PARSER.md`](../docs/PHASE3-RM-PARSER.md). Private Gerätedateien werden nicht verwendet; Layer-, Text- und CRDT-Semantik bleibt ausdrücklich markiert.
 
 ## Build-Voraussetzungen
 

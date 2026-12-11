@@ -77,5 +77,5 @@ Das Backend-Request-Schema ist für `page_id`, `image/png` als Base64, Layout, S
 
 ## Phase 3: `.rm`-Parser-/Renderer-Proof-of-Concept
 
-Die Format-Recherche und der transparente Parser-/Renderer-Vertrag sind in [`PHASE3-RM-PARSER.md`](PHASE3-RM-PARSER.md) dokumentiert. Der lokale Proof of Concept erkennt nur das öffentliche v6-Headerpräfix und rendert ein eigenes synthetisches Stroke-Modell nach SVG. Der proprietäre v6-Payload wird nicht scheinbar vollständig dekodiert. Eine spätere Integration in `DevicePageSource` setzt zuerst reproduzierbare öffentliche Testbytes und eine unabhängige Lizenzprüfung voraus.
+Die Format-Recherche, vier öffentliche MIT-Fixtures und der transparente Parser-/Renderer-Vertrag sind in [`PHASE3-RM-PARSER.md`](PHASE3-RM-PARSER.md) dokumentiert. Der lokale Proof of Concept dekodiert den begrenzten v6-Line-Subset mit Punktversion 1/2 und rendert sichere Strokes nach SVG. Layer-, Text-, Tombstone-/CRDT- und Template-Semantik wird nicht stillschweigend interpretiert. Eine spätere Integration in `DevicePageSource` setzt weiterhin einen separaten read-only Gerätetest und eine unabhängige Lizenzprüfung voraus.
 

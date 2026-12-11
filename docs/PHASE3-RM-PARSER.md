@@ -8,15 +8,20 @@ Xochitl ist proprietär und versionsabhängig. Der Decoder ist deshalb kein
 versprochenes natives Geräte-Interface, sondern ein isolierter Parser für Bytes,
 die der Aufrufer ausdrücklich bereitstellt.
 
-Als öffentliche Testgrundlage wird die Datei
-[`dot.stroke.rm`](https://github.com/ricklupton/rmc/blob/main/tests/rm/dot.stroke.rm)
-aus dem MIT-lizenzierten Projekt
-[`ricklupton/rmc`](https://github.com/ricklupton/rmc) verwendet. Die zugehörige
+Als öffentliche Testgrundlage dienen mehrere Dateien aus dem MIT-lizenzierten
+Projekt [`ricklupton/rmc`](https://github.com/ricklupton/rmc). Die zugehörige
 MIT-Lizenz steht im [Upstream-LICENSE-File](https://github.com/ricklupton/rmc/blob/main/LICENSE).
-Die Fixture wurde als Base64-Testressource unter
-[`public_dot.stroke.rm.b64`](../paper-pro-app/tests/fixtures/public_dot.stroke.rm.b64)
-übernommen; Upstream-BLOB-SHA: `8a36ee640ac08c94824b29b0ac80855ba8906152`.
-Das ist eine öffentliche Testdatei, keine Kopie einer privaten Paper-Pro-Notiz.
+Die folgenden öffentlichen Fixtures wurden als Base64-Testressourcen übernommen;
+die SHA-Werte sind die jeweiligen Upstream-BLOB-SHAs:
+
+| Fixture | Größe | Abdeckung | Upstream-SHA |
+|---|---:|---|---|
+| [`public_dot.stroke.rm.b64`](../paper-pro-app/tests/fixtures/public_dot.stroke.rm.b64) | 606 B | ein v6-Line-Block, Punktversion 1 | `8a36ee640ac08c94824b29b0ac80855ba8906152` |
+| [`public_layers.rm.b64`](../paper-pro-app/tests/fixtures/public_layers.rm.b64) | 1.196 B | zwei Strokes, Layer-Blöcke | `ef5a02aff744113984a95a4a8a6351a4534dd262` |
+| [`public_text_multiple_lines.rm.b64`](../paper-pro-app/tests/fixtures/public_text_multiple_lines.rm.b64) | 419 B | Textblöcke ohne Ink-Rendering | `1fad2cb4a57f4d99af00fe8503cc404fddef5ccd` |
+| [`public_lines_v2.rm.b64`](../paper-pro-app/tests/fixtures/public_lines_v2.rm.b64) | 7.475 B | zehn Strokes, Line-Punktversion 2 | `25ac522407838447a62c797557768912a0b50c64` |
+
+Das sind öffentliche Testdateien, keine Kopien privater Paper-Pro-Notizen.
 
 Weitere öffentliche MIT-Referenzen für die Strukturprüfung sind
 [`rmscene`](https://github.com/ricklupton/rmscene),
@@ -72,8 +77,10 @@ nicht an den Backend-/OpenAI-Datenfluss übergeben werden.
 
 `paper-pro-app/tests/test_rm_parser.py` prüft:
 
-- die echte öffentliche MIT-v6-Fixture und SVG-Ausgabe;
-- Line-Punktversion 2 mit synthetischem v6-Block;
+- vier öffentliche MIT-v6-Fixtures einschließlich Layer-, Text- und
+  Punktversion-2-Abdeckung;
+- SVG-Ausgabe nur für zuverlässig dekodierte Ink-Strokes;
+- Line-Punktversion 2 zusätzlich mit synthetischem v6-Block;
 - synthetische Mehrfach-Strokes im bestehenden JSON-Vertrag;
 - leere v6-Seite, beschädigten Payload und alte v5-Kopfzeile;
 - ungültige synthetische Fixtures und das Fehlen von Drittanbieterimports.
@@ -84,10 +91,18 @@ Repository kopiert noch in Tests verwendet.
 
 ## Nächster sicherer Schritt
 
-Vor einer Integration in `DevicePageSource` muss ein isolierter Review mit
-weiteren öffentlichen v6-Fixtures klären, wie Löschungen, Layer-Reihenfolge,
-Papiergröße und Textobjekte behandelt werden. Erst danach darf ein read-only
-Geräteadapter eine ausdrücklich freigegebene lokale Datei an den Parser geben.
-Das direkte Schreiben oder Überschreiben nativer Seiten bleibt bis zu einem
-separaten Proof of Concept ausgeschlossen.
+Die öffentliche Fixture-Abdeckung reicht für einen isolierten read-only
+Smoke-Test der Seitenerkennung aus, aber noch nicht für die automatische
+Inhaltsverarbeitung der App. Der nächste sichere Gerätetest ist ausschließlich
+eine Metadatenaufnahme durch den Nutzer, zum Beispiel:
+
+```sh
+find /home/root/.local/share/remarkable/xochitl -type f -name '*.rm' \
+  -printf '%T@ %s %p\n' | sort -nr | head -n 5
+```
+
+Dieser Befehl liest nur Pfad, Änderungszeit und Größe. Er kopiert keine Datei,
+stoppt Xochitl nicht und übergibt keinen Notizinhalt. Vor einer tatsächlichen
+lokalen Parserübergabe muss der konkrete Kandidat separat bestätigt werden.
+Das direkte Schreiben oder Überschreiben nativer Seiten bleibt ausgeschlossen.
 
