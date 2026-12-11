@@ -118,6 +118,14 @@ void AppController::confirmSelection()
         return;
     }
 
+    if (pageSourceMode() == QStringLiteral("device")) {
+        m_errorDetail = QStringLiteral(
+            "Kandidat gefunden, aber kein Seiteninhalt gelesen: Die newest-page-candidate-Heuristik "
+            "ist nicht die bestätigte aktuell angezeigte Xochitl-Seite.");
+        setState(State::Error);
+        return;
+    }
+
     m_errorDetail.clear();
     setState(State::Processing);
     const quint64 requestGeneration = ++m_requestGeneration;
@@ -188,15 +196,17 @@ void AppController::useDevicePageSource()
     if (busy()) {
         return;
     }
-    m_pageSource = std::make_unique<DevicePageSource>();
-    m_currentPage = {};
-    m_pageCaptureStatus = QStringLiteral("Geräte-Adapter ausgewählt; Zugriff noch nicht implementiert.");
-    m_errorDetail = QStringLiteral(
-        "Gerätequelle nicht verfügbar: Xochitl-Seitenzugriff ist in diesem Proof of Concept "
-        "nicht bestätigt. Die Originalnotiz wurde nicht verändert.");
-    emit pageChanged();
-    emit pageSourceChanged();
-    setState(State::Error);
+    const QString configuredRoot = qEnvironmentVariable("KI_NOTEBOOK_XOCHITL_ROOT");
+    m_pageSource = std::make_unique<DevicePageSource>(configuredRoot);
+    const PageSourceResult result = readCurrentPage();
+    if (!result.ok) {
+        m_errorDetail = result.message;
+        setState(State::Error);
+        return;
+    }
+
+    m_errorDetail.clear();
+    setState(State::Ready);
 }
 
 PageSourceResult AppController::readCurrentPage()

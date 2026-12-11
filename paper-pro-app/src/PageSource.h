@@ -11,6 +11,10 @@ struct PageSnapshot
     QString title;
     QString contentType;
     QByteArray imageBase64;
+    QString sourcePath;
+    qint64 byteSize = 0;
+    QString modifiedAt;
+    QString selectionMethod;
     bool originalReadOnly = true;
 };
 
@@ -40,8 +44,16 @@ public:
 class DevicePageSource final : public PageSource
 {
 public:
+    explicit DevicePageSource(QString rootPath = {});
+
     QString mode() const override;
     PageSourceResult readCurrentPage() override;
+
+    QString rootPath() const;
+    static QString defaultRootPath();
+
+private:
+    QString m_rootPath;
 };
 
 } // namespace remarkable

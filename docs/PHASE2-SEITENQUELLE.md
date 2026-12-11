@@ -12,9 +12,11 @@ In `paper-pro-app/src/PageSource.h/.cpp` gibt es jetzt eine klare read-only-Abst
 
 - `PageSource`: gemeinsamer Vertrag `mode()` und `readCurrentPage()`;
 - `MockPageSource`: liefert eine synthetische, gültige PNG-Testseite mit `originalReadOnly=true`;
-- `DevicePageSource`: führt keinen Dateizugriff aus und liefert stattdessen den expliziten Status `device_page_source_unavailable`.
+- `DevicePageSource`: scannt optional den konfigurierten Root read-only nach `.rm`-Dateien und liefert nur Pfad, Größe und Änderungszeit des neuesten Kandidaten.
 
-Der `AppController` verwendet standardmäßig die Mock-Quelle. Die QML-Teststeuerung kann zwischen Mock-Quelle und Geräte-Adapter umschalten. Beim Geräte-Adapter wird ein sichtbarer Fehler angezeigt; es findet kein Zugriff auf Xochitl und keine Änderung an Notizen statt.
+Der `AppController` verwendet standardmäßig die Mock-Quelle. Die QML-Teststeuerung kann zwischen Mock-Quelle und Geräte-Adapter umschalten. Der Root kann über `KI_NOTEBOOK_XOCHITL_ROOT` konfiguriert werden; ohne diese Variable wird der offizielle Xochitl-Pfad als Standard verwendet. Beim Scan werden keine Seitendateien geöffnet oder gelesen.
+
+Die Auswahl heißt sichtbar `Newest page candidate` und ist ausdrücklich eine Heuristik. Sie beweist nicht, welche Seite gerade in Xochitl geöffnet ist. Weil der `.rm`-Inhalt noch nicht dekodiert wird, erzeugt die App aus einem Device-Kandidaten bewusst keine KI-Antwort.
 
 ## Backend-Request-Schema
 
@@ -45,16 +47,19 @@ Das Backend validiert Dateityp, Base64-Inhalt, Seitennummer, Layout und Wiederho
 |---|---|
 | Native Mock-Seite read-only | implementiert |
 | Strukturierter PageSource-Vertrag | implementiert |
+| Read-only-Scan von `.rm`-Kandidaten | implementiert |
 | Sichtbarer Geräte-Adapter-Fehler | implementiert |
 | Backend-Request- und Antwortschema | implementiert und getestet |
-| Aktuell ausgewählte Xochitl-Seite auslesen | offen; kein belastbarer Adapter |
+| Aktuell ausgewählte Xochitl-Seite sicher zuordnen | offen; newest-page-candidate-Heuristik |
 | Verbindung App → Backend | vorbereitet, noch nicht in der App aktiviert |
 | OpenAI-Live-Aufruf | bewusst nicht aktiviert |
 | Schreiben in Xochitl oder Originalseite | nicht implementiert |
 
 ## Technischer Blocker
 
-Die App erhält aus Xochitl nicht automatisch die Information, welche Seite der Nutzer gerade geöffnet hat. Die binären Seitendateien im Xochitl-Verzeichnis sind keine bestätigte öffentliche Integrationsschnittstelle. Ein späterer Device-Adapter braucht deshalb zunächst einen isolierten, read-only Proof of Concept mit einer gesicherten Testnotiz und einer verifizierten Parser-/Exportstrategie.
+Die App erhält aus Xochitl nicht automatisch die Information, welche Seite der Nutzer gerade geöffnet hat. Die binären Seitendateien im Xochitl-Verzeichnis sind keine bestätigte öffentliche Integrationsschnittstelle. Der aktuelle Scan wählt nur nach mtime den neuesten `.rm`-Kandidaten. Ein späterer Device-Adapter braucht deshalb einen isolierten, read-only Proof of Concept mit einer gesicherten Testnotiz und einer verifizierten Parser-/Exportstrategie.
+
+Bei der manuellen Bestandsaufnahme am 11.12.2026 wurde ein `.rm`-Kandidat mit 424 Bytes und Änderungszeit 22:27 gefunden; weitere Kandidaten waren vorhanden. Xochitl wurde danach wieder gestartet. Es wurden keine Dateien geöffnet, verändert oder übertragen. Diese Beobachtung bestätigt die Existenz realer Kandidaten, nicht deren Zuordnung zur aktuell angezeigten Seite.
 
 ## Optionale manuelle Read-only-Beobachtung
 
@@ -68,5 +73,5 @@ Das Ergebnis beweist noch nicht, welche Datei der aktuell angezeigten Seite ents
 
 ## Nächster sicherer technischer Schritt
 
-Zuerst einen read-only Export oder eine offiziell nachvollziehbare Seitenreferenz ermitteln. Erst wenn die Zuordnung `aktuelle UI-Seite → Seitendaten` reproduzierbar ist, wird ein separater Device-Adapter geplant. Bis dahin bleibt `MockPageSource` der einzige automatisch verwendete Adapter und Variante C (Fortsetzungsseite) der sichere Renderer-Fallback.
+Zuerst einen read-only Export oder eine offiziell nachvollziehbare Seitenreferenz ermitteln. Erst wenn die Zuordnung `aktuelle UI-Seite → Seitendaten` reproduzierbar ist, wird ein Parser-/Backend-Schritt geplant. Bis dahin bleibt `MockPageSource` der einzige automatisch antwortfähige Adapter und Variante C (Fortsetzungsseite) der sichere Renderer-Fallback.
 

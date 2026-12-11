@@ -71,7 +71,7 @@ Als Alternative zu Ubuntu/WSL2 auf dem Windows-Rechner steht [`docs/REMOTE-BUILD
 
 ## Phase 2: Read-only-Seitenquelle
 
-Der nächste Prototypstand ist in [`PHASE2-SEITENQUELLE.md`](PHASE2-SEITENQUELLE.md) dokumentiert. Die native App besitzt mit `PageSource` jetzt eine getrennte Schnittstelle für Seitendaten. Der Mock-Adapter liefert eine synthetische read-only-Testseite; der Device-Adapter führt noch keinen Zugriff auf Xochitl aus und zeigt stattdessen einen klaren technischen Blocker. Damit wird keine direkte native Seitenänderung behauptet.
+Der nächste Prototypstand ist in [`PHASE2-SEITENQUELLE.md`](PHASE2-SEITENQUELLE.md) dokumentiert. Die native App besitzt mit `PageSource` jetzt eine getrennte Schnittstelle für Seitendaten. Der Mock-Adapter liefert eine synthetische read-only-Testseite. Der Device-Adapter scannt optional den Xochitl-Root nach `.rm`-Dateien und meldet den neuesten Kandidaten mit Pfad, Größe und Änderungszeit; die Auswahl ist ausdrücklich nur eine Heuristik und keine bestätigte aktuelle UI-Seite. Damit wird keine direkte native Seitenänderung behauptet.
 
 Das Backend-Request-Schema ist für `page_id`, `image/png` als Base64, Layout, Sprache und `request_id` beschrieben und bereits im Mock-Backend validiert. Eine echte App-zu-Backend-Verbindung und eine echte Xochitl-Seitenzuordnung bleiben getrennte nächste Schritte.
 
