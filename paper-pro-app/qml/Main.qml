@@ -21,21 +21,63 @@ Window {
         id: layoutModel
 
         ListElement {
-            label: "Darunter"
+            buttonLabel: "Darunter"
             mode: "below"
         }
         ListElement {
-            label: "Rechts daneben"
+            buttonLabel: "Rechts daneben"
             mode: "side"
         }
         ListElement {
-            label: "Fortsetzungsseite"
+            buttonLabel: "Fortsetzungsseite"
             mode: "continuation"
         }
     }
 
-    function chooseLayout(mode) {
-        appController.layoutMode = mode
+    property string lastInput: ""
+    readonly property bool mockIdle: !appController.busy && appController.pageSourceMode === "mock"
+
+    component ActionButton: Rectangle {
+        id: control
+        property string label
+        property bool emphasized: false
+        property bool selected: false
+        signal activated()
+
+        height: 48
+        radius: 6
+        color: tap.pressed || emphasized ? root.ink : root.surface
+        border.color: selected ? root.ink : root.line
+        border.width: selected ? 2 : 1
+        opacity: enabled ? 1 : 0.45
+
+        Text {
+            anchors.fill: parent
+            anchors.margins: 5
+            text: control.label
+            textFormat: Text.PlainText
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            wrapMode: Text.Wrap
+            color: tap.pressed || control.emphasized ? root.surface : root.ink
+            font.pixelSize: 13
+        }
+
+        TapHandler {
+            id: tap
+            gesturePolicy: TapHandler.DragThreshold
+            onTapped: {
+                root.lastInput = control.label
+                control.activated()
+            }
+        }
+    }
+
+    function requestPreview() {
+        if (appController.workflowState === "select_page")
+            appController.confirmSelection()
+        else
+            appController.generateAnswer()
     }
 
     Rectangle {
@@ -126,49 +168,45 @@ Window {
 
             Rectangle {
                 width: parent.width
-                height: 46
+                height: 62
                 radius: 8
                 color: surface
                 border.color: line
 
-                Row {
+                Column {
                     anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 12
+                    anchors.margins: 10
+                    spacing: 4
 
                     Text {
-                        text: "●  " + appController.stateLabel.toUpperCase()
-                        color: green
-                        font.pixelSize: 10
-                        font.bold: true
-                        verticalAlignment: Text.AlignVCenter
-                    }
-
-                    Text {
-                        text: appController.statusText
-                        color: inkSoft
-                        font.pixelSize: 11
-                        verticalAlignment: Text.AlignVCenter
+                        width: parent.width
+                        text: appController.stateLabel + " · " + appController.statusText
+                        color: ink
+                        font.pixelSize: 13
+                        textFormat: Text.PlainText
                         elide: Text.ElideRight
-                        width: parent.width - 200
                     }
 
                     Text {
-                        text: appController.sidecarSession ? "BEGLEITAPP" : "OFFLINE-DEMO"
-                        color: inkFaint
-                        font.pixelSize: 9
-                        verticalAlignment: Text.AlignVCenter
+                        width: parent.width
+                        text: root.lastInput ? "Letzte Eingabe: " + root.lastInput : "Tippe auf eine Aktion."
+                        color: inkSoft
+                        font.pixelSize: 12
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
                     }
                 }
             }
 
             Row {
                 width: parent.width
-                height: parent.height - 155
+                height: parent.height - 45 - 62 - 2 * parent.spacing
                 spacing: 0
 
                 Rectangle {
-                    width: 145
+                    id: notebookRail
+                    width: parent.width >= 850 ? 145 : 0
+                    visible: width > 0
                     height: parent.height
                     color: "#eeede8"
                     border.color: line
@@ -235,7 +273,7 @@ Window {
                 }
 
                 Rectangle {
-                    width: parent.width - 395
+                    width: parent.width - notebookRail.width - controlsPanel.width
                     height: parent.height
                     color: "#e1e0da"
                     border.color: line
@@ -247,9 +285,11 @@ Window {
 
                         Row {
                             width: parent.width
-                            height: 34
+                            height: 48
+                            spacing: 8
 
                             Column {
+                                width: parent.width - previewButton.width - parent.spacing
                                 spacing: 2
 
                                 Text {
@@ -264,43 +304,29 @@ Window {
                                     text: appController.pageSourceMode === "mock" ?
                                           appController.pageId + " · " + appController.pageTitle :
                                           appController.pageTitle
+                                    width: parent.width
+                                    elide: Text.ElideRight
                                     color: ink
                                     font.pixelSize: 16
                                     font.bold: true
                                 }
                             }
 
-                            Item {
-                                width: parent.width - 250
-                                height: 1
-                            }
-
-                            Rectangle {
-                                width: 135
-                                height: 32
-                                radius: 7
-                                color: ink
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: appController.busy ? "Wird verarbeitet …" :
-                                          appController.workflowState === "select_page" ? "Auswahl bestätigen" : "✦  Antwort erzeugen"
-                                    color: "#f4f3ef"
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    enabled: !appController.busy
-                                    onClicked: appController.workflowState === "select_page" ? appController.confirmSelection() : appController.generateAnswer()
-                                }
+                            ActionButton {
+                                id: previewButton
+                                objectName: "previewButton"
+                                width: 145
+                                label: appController.busy ? "Wird verarbeitet …" :
+                                       appController.workflowState === "select_page" ? "Auswahl bestätigen" : "Antwort erzeugen"
+                                emphasized: true
+                                enabled: !appController.busy
+                                onActivated: root.requestPreview()
                             }
                         }
 
                         Rectangle {
                             width: parent.width
-                            height: parent.height - 88
+                            height: parent.height - previewButton.height - returnButton.height - 2 * parent.spacing
                             color: surface
                             border.color: "#deddd7"
 
@@ -468,7 +494,7 @@ Window {
 
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: 280
+                                width: Math.min(280, parent.width - 12)
                                 height: dialogContent.implicitHeight + 32
                                 radius: 8
                                 color: "#fbfaf6"
@@ -500,300 +526,171 @@ Window {
                                         font.pixelSize: 10
                                     }
 
-                                    Rectangle {
+                                    ActionButton {
+                                        objectName: "confirmButton"
                                         visible: !appController.busy
-                                        width: 150
-                                        height: 28
+                                        width: Math.min(170, parent.width)
                                         anchors.horizontalCenter: parent.horizontalCenter
-                                        radius: 5
-                                        color: ink
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: appController.workflowState === "select_page" ? "Vorschau starten" : "Erneut versuchen"
-                                            color: "#f4f3ef"
-                                            font.pixelSize: 10
-                                            font.bold: true
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            onClicked: appController.workflowState === "select_page" ? appController.confirmSelection() : appController.generateAnswer()
-                                        }
+                                        label: appController.workflowState === "select_page" ? "Vorschau starten" : "Erneut versuchen"
+                                        emphasized: true
+                                        onActivated: root.requestPreview()
                                     }
 
-                                    Rectangle {
+                                    ActionButton {
+                                        objectName: "cancelButton"
                                         visible: appController.busy || appController.workflowState === "select_page"
-                                        width: 150
-                                        height: 28
+                                        width: Math.min(170, parent.width)
                                         anchors.horizontalCenter: parent.horizontalCenter
-                                        radius: 5
-                                        color: surface
-                                        border.color: line
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "Abbrechen"
-                                            color: ink
-                                            font.pixelSize: 10
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            onClicked: appController.cancelProcessing()
-                                        }
+                                        label: "Abbrechen"
+                                        onActivated: appController.cancelProcessing()
                                     }
                                 }
                             }
                         }
 
-                        Rectangle {
-                            width: 150
-                            height: 30
-                            radius: 5
-                            color: surface
-                            border.color: line
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: appController.sidecarSession ? "Zurück zu Xochitl" : "Demo schließen"
-                                color: ink
-                                font.pixelSize: 11
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: Qt.quit()
-                            }
+                        ActionButton {
+                            id: returnButton
+                            objectName: "returnButton"
+                            width: 170
+                            label: appController.sidecarSession ? "Zurück zu Xochitl" : "Demo schließen"
+                            onActivated: Qt.quit()
                         }
                     }
                 }
 
                 Rectangle {
-                    width: 250
+                    id: controlsPanel
+                    width: Math.min(250, Math.max(175, parent.width * 0.31))
                     height: parent.height
                     color: "#eeede8"
                     border.color: line
 
-                    Column {
+                    Flickable {
+                        id: toolsViewport
+                        objectName: "toolsViewport"
                         anchors.fill: parent
-                        anchors.margins: 18
-                        spacing: 13
+                        anchors.margins: 12
+                        anchors.topMargin: 34
+                        clip: true
+                        contentWidth: width
+                        contentHeight: sideControls.implicitHeight
+                        flickableDirection: Flickable.VerticalFlick
+                        boundsBehavior: Flickable.StopAtBounds
 
-                        Text {
-                            text: "MOCK-STEUERUNG"
-                            color: inkFaint
-                            font.pixelSize: 9
-                            font.bold: true
-                            font.letterSpacing: 1.2
-                        }
+                        Column {
+                            id: sideControls
+                            width: toolsViewport.width
+                            spacing: 7
 
-                        Text {
-                            text: "Antwortposition"
-                            color: ink
-                            font.pixelSize: 13
-                            font.bold: true
-                        }
+                            Text {
+                                text: "Antwortposition"
+                                color: ink
+                                font.pixelSize: 13
+                                font.bold: true
+                            }
 
-                        Repeater {
-                            model: layoutModel
+                            Repeater {
+                                model: layoutModel
 
-                            Rectangle {
-                                width: parent.width
-                                height: 32
-                                radius: 6
-                                color: appController.layoutMode === mode ? surface : "transparent"
-                                border.color: line
-
-                                Text {
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: 10
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: label
-                                    color: inkSoft
-                                    font.pixelSize: 11
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
+                                ActionButton {
+                                    required property string mode
+                                    required property string buttonLabel
+                                    objectName: "layout-" + mode
+                                    width: parent.width
+                                    label: buttonLabel
+                                    selected: appController.layoutMode === mode
                                     enabled: !appController.busy
-                                    onClicked: root.chooseLayout(mode)
+                                    onActivated: appController.layoutMode = mode
                                 }
                             }
-                        }
-
-                        Rectangle {
-                            width: parent.width
-                            height: 1
-                            color: line
-                        }
-
-                        Text {
-                            text: "Testaktionen"
-                            color: ink
-                            font.pixelSize: 13
-                            font.bold: true
-                        }
-
-                        Rectangle {
-                            width: parent.width
-                            height: 32
-                            radius: 6
-                            color: "transparent"
-                            border.color: line
 
                             Text {
-                                anchors.centerIn: parent
-                                text: appController.sidecarSession ? ".rm-Metadaten prüfen" : "Seitenscan über Begleitapp"
-                                color: inkSoft
-                                font.pixelSize: 10
+                                text: "Testaktionen"
+                                color: ink
+                                font.pixelSize: 13
+                                font.bold: true
                             }
 
-                            MouseArea {
-                                anchors.fill: parent
+                            ActionButton {
+                                objectName: "scanButton"
+                                width: parent.width
+                                label: appController.sidecarSession ? ".rm-Metadaten prüfen" : "Seitenscan über Begleitapp"
                                 enabled: appController.sidecarSession && !appController.busy
-                                onClicked: appController.useDevicePageSource()
+                                onActivated: appController.useDevicePageSource()
                             }
-                        }
 
-                        Rectangle {
-                            width: parent.width
-                            height: 32
-                            radius: 6
-                            color: surface
-                            border.color: line
+                            ActionButton {
+                                objectName: "mockButton"
+                                width: parent.width
+                                label: "Mock-Quelle verwenden"
+                                enabled: !appController.busy
+                                onActivated: appController.useMockPageSource()
+                            }
+
+                            ActionButton {
+                                objectName: "noSpaceButton"
+                                width: parent.width
+                                label: "Kein Platz simulieren"
+                                enabled: root.mockIdle
+                                onActivated: appController.simulateNoSpace()
+                            }
+
+                            ActionButton {
+                                objectName: "errorButton"
+                                width: parent.width
+                                label: "Fehler simulieren"
+                                enabled: root.mockIdle
+                                onActivated: appController.simulateError()
+                            }
+
+                            ActionButton {
+                                objectName: "discardButton"
+                                width: parent.width
+                                label: "Antwort verwerfen"
+                                enabled: appController.hasAnswer
+                                onActivated: appController.discardAnswer()
+                            }
+
+                            ActionButton {
+                                objectName: "resetButton"
+                                width: parent.width
+                                label: "Zurücksetzen"
+                                onActivated: appController.reset()
+                            }
+
+                            ActionButton {
+                                objectName: "emptyButton"
+                                width: parent.width
+                                label: "Seite ohne Linien simulieren"
+                                enabled: root.mockIdle
+                                onActivated: appController.simulateEmpty()
+                            }
 
                             Text {
-                                anchors.centerIn: parent
-                                text: "Mock-Quelle verwenden"
-                                color: inkSoft
-                                font.pixelSize: 10
+                                text: "Seitenquelle: " + appController.pageSourceMode.toUpperCase()
+                                color: ink
+                                font.pixelSize: 12
+                                font.bold: true
                             }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: appController.useMockPageSource()
-                            }
-                        }
-
-                        Rectangle {
-                            width: parent.width
-                            height: 32
-                            radius: 6
-                            color: surface
-                            border.color: line
 
                             Text {
-                                anchors.centerIn: parent
-                                text: "Kein Platz simulieren"
+                                text: appController.pageCaptureStatus
+                                textFormat: Text.PlainText
                                 color: inkSoft
-                                font.pixelSize: 10
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: appController.simulateNoSpace()
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                                width: parent.width
                             }
                         }
+                    }
 
-                        Rectangle {
-                            width: parent.width
-                            height: 32
-                            radius: 6
-                            color: "transparent"
-                            border.color: line
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Fehler simulieren"
-                                color: inkSoft
-                                font.pixelSize: 10
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: appController.simulateError()
-                            }
-                        }
-
-                        Rectangle {
-                            width: parent.width
-                            height: 32
-                            radius: 6
-                            color: "transparent"
-                            border.color: line
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Antwort verwerfen"
-                                color: inkSoft
-                                font.pixelSize: 10
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: appController.discardAnswer()
-                            }
-                        }
-
-                        Rectangle {
-                            width: parent.width
-                            height: 32
-                            radius: 6
-                            color: "transparent"
-                            border.color: line
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "↺ Zurücksetzen"
-                                color: inkSoft
-                                font.pixelSize: 10
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: appController.reset()
-                            }
-                        }
-
-                        Rectangle {
-                            width: parent.width
-                            height: 32
-                            radius: 6
-                            color: surface
-                            border.color: line
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Seite ohne Linien simulieren"
-                                color: inkSoft
-                                font.pixelSize: 10
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                enabled: !appController.busy && appController.pageSourceMode === "mock"
-                                onClicked: appController.simulateEmpty()
-                            }
-                        }
-
-                        Text {
-                            text: "SEITENQUELLE: " + appController.pageSourceMode.toUpperCase()
-                            color: inkFaint
-                            font.pixelSize: 9
-                            font.bold: true
-                            font.letterSpacing: 1
-                        }
-
-                        Text {
-                            text: appController.pageCaptureStatus
-                            textFormat: Text.PlainText
-                            color: inkFaint
-                            font.pixelSize: 9
-                            wrapMode: Text.WordWrap
-                            width: parent.width
-                        }
-
+                    Text {
+                        anchors.top: parent.top
+                        anchors.topMargin: 10
+                        anchors.left: toolsViewport.left
+                        text: toolsViewport.contentHeight > toolsViewport.height ? "Aktionen · wischen zum Scrollen" : "Aktionen"
+                        color: inkSoft
+                        font.pixelSize: 11
                     }
                 }
             }

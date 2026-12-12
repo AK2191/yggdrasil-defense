@@ -40,6 +40,7 @@ esac
         self.app = self.fixture_executable(
             "remarkable_ai_notebook",
             r'''printf '%s\n' "app $KI_NOTEBOOK_SIDECAR $QT_QUICK_BACKEND $*" >> "$CALLS"
+printf '%s\n' "${QT_QPA_EVDEV_TOUCHSCREEN_PARAMETERS-unset}" > "$TOUCH_OPTIONS"
 while [ "${HOLD_APP:-0}" = 1 ]; do sleep 0.1; done
 exit "${APP_STATUS:-0}"
 ''',
@@ -50,7 +51,9 @@ exit "${APP_STATUS:-0}"
             TMPDIR=str(self.root),
             CALLS=str(self.log),
             ACTIVE=str(self.state),
+            TOUCH_OPTIONS=str(self.root / "touch-options"),
         )
+        self.environment.pop("QT_QPA_EVDEV_TOUCHSCREEN_PARAMETERS", None)
 
     def fixture_executable(self, name, body):
         path = self.root / name
@@ -81,6 +84,7 @@ exit "${APP_STATUS:-0}"
                 self.assertTrue(self.state.exists())
                 self.assertFalse((self.root / "ki-notizbuch-sidecar.lock").exists())
                 self.assertEqual(self.note.read_bytes(), b"synthetic note")
+                self.assertEqual((self.root / "touch-options").read_text().strip(), "unset")
 
     def test_missing_program_and_duplicate_session_leave_service_alone(self):
         lock = self.root / "ki-notizbuch-sidecar.lock"

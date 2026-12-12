@@ -56,7 +56,13 @@ laufende Notizbearbeitung beenden und das USB-Kabel verbinden.
    ssh.exe -t $device "cd '$target' && sha256sum -c SHA256SUMS && chmod u+x ./remarkable_ai_notebook && sh ./start-ki-notizbuch.sh"
    ```
 
-4. Mock-Antwort erzeugen, Metadatencheck und Rückkehr zur Mock-Quelle prüfen.
+4. Mit dem Finger „Antwort erzeugen“ und „Vorschau starten“ tippen.
+   In der Seitenleiste alle drei Layouts, Metadatencheck und Mock-Quelle prüfen.
+   Bei Bedarf die Seitenleiste hochwischen und unten Leerseite, Fehler,
+   Verwerfen und Zurücksetzen ausprobieren. Jede angenommene Aktion erscheint
+   oben als „Letzte Eingabe“. Abgeblendete Aktionen sind im aktuellen Zustand
+   deaktiviert. Verwende für den ersten Durchlauf den Finger, damit sich
+   Touch- und Stiftverhalten getrennt beobachten lassen.
    „Zurück zu Xochitl“ tippen oder im Terminal `Ctrl+C` drücken. Prüfen,
    dass Xochitl aktiv ist und die normale Notizbuchansicht wieder erscheint.
 
@@ -75,3 +81,9 @@ Bei gewaltsam beendetem Launcher kann die temporäre Sperre bis zum nächsten
 Geräteneustart bestehen bleiben. Zuerst Xochitl wiederherstellen und prüfen,
 dass die normale Ansicht verfügbar ist. Die Testdateien können beim Rollback
 im eigenen Geräteordner verbleiben. Der Launcher wird nur manuell aufgerufen.
+
+Der Startbefehl verwendet weiterhin Qt E-Ink mit automatischer Eingabeerkennung.
+Eine Evdev-Gerätenummer oder Kalibrierung ist für diesen Build nicht vorgegeben.
+Die Qt-Hosttests prüfen Touch und Maus auf der echten QML-Oberfläche.
+Der erneute Test auf dem Paper Pro prüft zusätzlich den gerätespezifischen
+Eingabetreiber und die Position der Touch-Ereignisse.

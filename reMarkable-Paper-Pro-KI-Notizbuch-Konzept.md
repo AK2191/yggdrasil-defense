@@ -727,3 +727,11 @@ Die integrierte Seitensuche meldet bei ausdrücklicher Auswahl ausschließlich
 Kandidatenmetadaten, während die Offline-Demo als Fallback verfügbar bleibt.
 Entscheidungsmatrix, Gerätetest und Rückkehr stehen in der
 [Anleitung zur Begleitapp](docs/PAPER-PRO-BEGLEITAPP.md).
+
+## 25. Bedienung der Begleitapp per Touch
+
+Die Begleitapp nutzt Qt-Pointer-Handler für alle Aktionen und zeigt die
+zuletzt angenommene Eingabe an. Die Aktionsleiste ist scrollbar. Der
+Qt-Hosttest prüft die QML-Oberfläche mit Touch- und Mausereignissen.
+Der manuelle Paper-Pro-Test prüft anschließend die tatsächliche
+Eingabezuordnung auf dem E-Ink-Gerät.
