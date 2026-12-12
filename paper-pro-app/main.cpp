@@ -10,8 +10,8 @@ int main(int argc, char *argv[])
     app.setApplicationName(QStringLiteral("KI-Notizbuch"));
     app.setOrganizationName(QStringLiteral("RemarkableAiNotebook"));
 
-    QQmlApplicationEngine engine;
     remarkable::AppController controller;
+    QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("appController"), &controller);
 
     QObject::connect(

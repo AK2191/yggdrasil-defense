@@ -21,6 +21,7 @@ class AppController final : public QObject
     Q_PROPERTY(QString pageTitle READ pageTitle NOTIFY pageChanged)
     Q_PROPERTY(QString pageSourceMode READ pageSourceMode NOTIFY pageSourceChanged)
     Q_PROPERTY(QString pageCaptureStatus READ pageCaptureStatus NOTIFY pageSourceChanged)
+    Q_PROPERTY(bool sidecarSession READ sidecarSession CONSTANT)
     Q_PROPERTY(QString layoutMode READ layoutMode WRITE setLayoutMode NOTIFY layoutModeChanged)
     Q_PROPERTY(QString answerTitle READ answerTitle NOTIFY answerChanged)
     Q_PROPERTY(QString answerMarkdown READ answerMarkdown NOTIFY answerChanged)
@@ -38,6 +39,7 @@ public:
     QString pageTitle() const;
     QString pageSourceMode() const;
     QString pageCaptureStatus() const;
+    bool sidecarSession() const;
     QString layoutMode() const;
     void setLayoutMode(const QString &mode);
     QString answerTitle() const;
@@ -87,6 +89,7 @@ private:
     PageSnapshot m_currentPage;
     QString m_pageCaptureStatus;
     QString m_errorDetail;
+    const bool m_sidecarSession;
 };
 
 } // namespace remarkable

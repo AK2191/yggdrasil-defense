@@ -1,6 +1,8 @@
 # Native Paper-Pro-App-Prototyp
 
-Dieser Ordner enthält die erste native Qt-Quick-Quellstruktur für das reMarkable Paper Pro. Die App übernimmt die UX des lokalen HTML-Mocks, arbeitet aber in dieser Stufe vollständig lokal mit einem C++-State-Controller.
+Dieser Ordner enthält die native Qt-Quick-Begleitapp für das reMarkable Paper
+Pro. Der [USB-Launcher mit Rückkehr zu Xochitl](../docs/PAPER-PRO-BEGLEITAPP.md)
+ist der manuelle Einstieg für den Gerätetest. Die App startet mit der Offline-Demo.
 
 ## Zustände
 
@@ -27,7 +29,10 @@ Der Verarbeitungstimer ist über eine Request-Generation abgesichert. `reset()` 
 
 `src/PageSource.h/.cpp` trennt die Seitenerfassung vom Controller. `MockPageSource` liefert eine synthetische PNG-Testseite read-only. `DevicePageSource` kann jetzt optional den Root aus `KI_NOTEBOOK_XOCHITL_ROOT` (sonst `/home/root/.local/share/remarkable/xochitl`) rekursiv nach `.rm`-Dateien durchsuchen. Es werden ausschließlich Pfad, Größe und Änderungszeit gelesen; der neueste Kandidat ist ausdrücklich nur eine Heuristik und nicht garantiert die aktuell angezeigte Xochitl-Seite.
 
-Die QML-Teststeuerung kann den Geräte-Adapter prüfen und anschließend zur Mock-Quelle zurückkehren. Der Fehlerstatus macht sichtbar, dass keine Originalnotiz gelesen oder verändert wurde. Der aktuelle Stand und das Backend-Request-Schema sind in [`docs/PHASE2-SEITENQUELLE.md`](../docs/PHASE2-SEITENQUELLE.md) dokumentiert.
+In der Launcher-Sitzung kann die QML-Teststeuerung den Geräte-Adapter
+ausdrücklich prüfen und anschließend zur Mock-Quelle zurückkehren. Die UI
+zeigt Kandidatengröße und Änderungszeit, ohne Dateipfad oder Notizinhalt zu
+laden. Das Backend-Schema steht in [`docs/PHASE2-SEITENQUELLE.md`](../docs/PHASE2-SEITENQUELLE.md).
 
 Der hostseitige Vertragstest `tests/test_page_source_contract.py` prüft ohne Qt, Gerät oder Netzwerk die CMake-Verknüpfung, die synthetische PNG-Testquelle, die newest-page-candidate-Heuristik mit temporärer Fixture-Struktur, den Metadaten-only-Schutz und die sichtbaren QML-Umschalter:
 

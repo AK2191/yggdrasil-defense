@@ -104,13 +104,16 @@ jobs:
           mkdir -p "$artifact_dir"
           cp "$GITHUB_WORKSPACE/paper-pro-app/build/remarkable_ai_notebook" "$artifact_dir/"
           cp "$GITHUB_WORKSPACE/paper-pro-app/README.md" "$artifact_dir/"
+          cp "$GITHUB_WORKSPACE/paper-pro-app/device/start-ki-notizbuch.sh" "$artifact_dir/"
+          cp "$GITHUB_WORKSPACE/docs/PAPER-PRO-BEGLEITAPP.md" "$artifact_dir/"
+          (cd "$artifact_dir" && sha256sum remarkable_ai_notebook start-ki-notizbuch.sh > SHA256SUMS)
           cat > "$artifact_dir/build-manifest.txt" <<EOF
           paper_pro_software=$PAPER_PRO_SOFTWARE_VERSION
           paper_pro_code=$PAPER_PRO_CODE
           sdk_os_version=$SDK_OS_VERSION
           sdk_file=$SDK_FILE
           build_type=Release
-          deployment=not included
+          deployment=manual USB launch only
           EOF
           file "$artifact_dir/remarkable_ai_notebook"
 

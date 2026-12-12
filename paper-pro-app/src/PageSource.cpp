@@ -57,7 +57,7 @@ PageSourceResult DevicePageSource::readCurrentPage()
     const QDir root(m_rootPath);
     if (!root.exists()) {
         result.code = QStringLiteral("device_root_missing");
-        result.message = QStringLiteral("Der konfigurierte Xochitl-Root fehlt: %1").arg(m_rootPath);
+        result.message = QStringLiteral("Der konfigurierte Xochitl-Ordner fehlt.");
         return result;
     }
 
@@ -66,7 +66,7 @@ PageSourceResult DevicePageSource::readCurrentPage()
     QDirIterator iterator(
         m_rootPath,
         QStringList() << QStringLiteral("*.rm"),
-        QDir::Files | QDir::Readable,
+        QDir::Files | QDir::Readable | QDir::NoSymLinks,
         QDirIterator::Subdirectories);
     while (iterator.hasNext()) {
         iterator.next();
@@ -85,15 +85,14 @@ PageSourceResult DevicePageSource::readCurrentPage()
 
     if (!found) {
         result.code = QStringLiteral("device_no_page_candidates");
-        result.message = QStringLiteral("Im Xochitl-Root wurden keine .rm-Seitenkandidaten gefunden: %1")
-                             .arg(m_rootPath);
+        result.message = QStringLiteral("Im Xochitl-Ordner wurden keine .rm-Kandidaten gefunden.");
         return result;
     }
 
     result.ok = true;
     result.code = QStringLiteral("device_page_candidate");
-    result.snapshot.pageId = QStringLiteral("candidate:") + newest.fileName();
-    result.snapshot.title = QStringLiteral("Newest page candidate");
+    result.snapshot.pageId = QStringLiteral("candidate");
+    result.snapshot.title = QStringLiteral("Neuester .rm-Kandidat");
     result.snapshot.contentType = QStringLiteral("application/x-remarkable-page");
     result.snapshot.sourcePath = newest.absoluteFilePath();
     result.snapshot.byteSize = newest.size();
@@ -101,12 +100,10 @@ PageSourceResult DevicePageSource::readCurrentPage()
     result.snapshot.selectionMethod = QStringLiteral("newest_page_candidate");
     result.snapshot.originalReadOnly = true;
     result.message = QStringLiteral(
-        "Newest page candidate (Heuristik, nicht garantiert aktuell): %1 · %2 Bytes · geändert %3")
-                         .arg(result.snapshot.sourcePath)
+        "Auswahl nach Änderungszeit · %1 Bytes · geändert %2. Die geöffnete Seite ist unbekannt.")
                          .arg(result.snapshot.byteSize)
                          .arg(result.snapshot.modifiedAt);
     return result;
 }
 
 } // namespace remarkable
-

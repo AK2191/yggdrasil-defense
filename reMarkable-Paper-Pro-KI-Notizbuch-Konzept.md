@@ -715,3 +715,15 @@ einer simulierten Fortsetzungsseite. Leerlauf, Abbruch, keine unterstützten
 Linien und Zeitüberschreitung sind sichtbar. Die App benötigt zur Laufzeit
 für die Demo weder einen Dateipfad noch eine Netzwerkverbindung.
 Bedienung und Grenzen stehen in der [App-README](paper-pro-app/README.md).
+
+## 24. Begleitapp als erster Einstieg am Gerät
+
+Für Ferrari 3.29.1.0 dokumentiert reMarkable eigenständige Qt-Quick-Apps.
+Ein stabiler Hook für eine Schaltfläche in Xochitl und die Übergabe der
+geöffneten Seite ist in den geprüften öffentlichen Unterlagen nicht belegt.
+Overlay und In-App-Schaltfläche bleiben offen. Der manuelle USB-Launcher
+pausiert Xochitl für die Begleitapp und stellt ihn nach dem Ende wieder her.
+Die integrierte Seitensuche meldet bei ausdrücklicher Auswahl ausschließlich
+Kandidatenmetadaten, während die Offline-Demo als Fallback verfügbar bleibt.
+Entscheidungsmatrix, Gerätetest und Rückkehr stehen in der
+[Anleitung zur Begleitapp](docs/PAPER-PRO-BEGLEITAPP.md).

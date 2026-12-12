@@ -10,6 +10,7 @@ namespace remarkable {
 AppController::AppController(QObject *parent)
     : QObject(parent)
     , m_pageSource(std::make_unique<MockPageSource>())
+    , m_sidecarSession(qEnvironmentVariable("KI_NOTEBOOK_SIDECAR") == QStringLiteral("1"))
 {
     const PageSourceResult result = readCurrentPage();
     m_pageCaptureStatus = result.message;
@@ -51,6 +52,11 @@ QString AppController::pageSourceMode() const
 QString AppController::pageCaptureStatus() const
 {
     return m_pageCaptureStatus;
+}
+
+bool AppController::sidecarSession() const
+{
+    return m_sidecarSession;
 }
 
 QString AppController::layoutMode() const
@@ -118,8 +124,8 @@ void AppController::confirmSelection()
 
     if (pageSourceMode() == QStringLiteral("device")) {
         m_errorDetail = QStringLiteral(
-            "Kandidat gefunden, aber kein Seiteninhalt gelesen: Die newest-page-candidate-Heuristik "
-            "ist nicht die bestätigte aktuell angezeigte Xochitl-Seite.");
+            "Die geöffnete Xochitl-Seite lässt sich hier nicht bestätigen. "
+            "Der Seitencheck liefert nur Metadaten. Für eine Antwortvorschau die Mock-Quelle wählen.");
         setState(State::Error);
         return;
     }
@@ -209,6 +215,11 @@ void AppController::useDevicePageSource()
     if (busy()) {
         return;
     }
+    if (!sidecarSession()) {
+        m_errorDetail = QStringLiteral("Der Seitencheck ist nur über den Start der Begleitapp verfügbar.");
+        setState(State::Error);
+        return;
+    }
     const QString configuredRoot = qEnvironmentVariable("KI_NOTEBOOK_XOCHITL_ROOT");
     m_pageSource = std::make_unique<DevicePageSource>(configuredRoot);
     const PageSourceResult result = readCurrentPage();
@@ -233,15 +244,10 @@ PageSourceResult AppController::readCurrentPage()
     }
 
     const PageSourceResult result = m_pageSource->readCurrentPage();
-    if (result.ok) {
-        m_currentPage = result.snapshot;
-        m_pageCaptureStatus = result.message;
-        emit pageChanged();
-        emit pageSourceChanged();
-    } else {
-        m_pageCaptureStatus = result.message;
-        emit pageSourceChanged();
-    }
+    m_currentPage = result.ok ? result.snapshot : PageSnapshot{};
+    m_pageCaptureStatus = result.message;
+    emit pageChanged();
+    emit pageSourceChanged();
     return result;
 }
 

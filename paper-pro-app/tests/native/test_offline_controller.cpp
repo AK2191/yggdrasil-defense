@@ -2,6 +2,8 @@
 
 #include <QCoreApplication>
 #include <QEventLoop>
+#include <QFile>
+#include <QTemporaryDir>
 #include <QTimer>
 
 namespace {
@@ -81,4 +83,39 @@ int main(int argc, char **argv)
     allowStaleCallback();
     check(controller.workflowState() == "ready" && !controller.hasAnswer(), "Reset must invalidate processing");
     check(controller.pageId() == originalPage && controller.pageSourceMode() == "mock", "The page selection must remain intact");
+
+    QTemporaryDir fixture;
+    check(fixture.isValid(), "A temporary fixture directory is required");
+    const QString candidatePath = fixture.filePath("sensitive-name.rm");
+    QFile candidate(candidatePath);
+    check(candidate.open(QIODevice::WriteOnly), "Could not create fixture");
+    check(candidate.write("opaque bytes") == 12, "Could not write fixture");
+    candidate.close();
+    qputenv("KI_NOTEBOOK_XOCHITL_ROOT", fixture.path().toUtf8());
+    qunsetenv("KI_NOTEBOOK_SIDECAR");
+    remarkable::AppController standalone;
+    standalone.useDevicePageSource();
+    check(standalone.workflowState() == "error" && standalone.pageSourceMode() == "mock",
+          "Standalone mode must refuse the device scan");
+    qputenv("KI_NOTEBOOK_SIDECAR", "1");
+    remarkable::AppController sidecar;
+    check(sidecar.sidecarSession() && sidecar.pageSourceMode() == "mock",
+          "Launcher sessions start with the offline mock");
+    sidecar.useDevicePageSource();
+    check(sidecar.workflowState() == "ready" && sidecar.pageId() == "candidate", "Metadata scan must find the fixture");
+    check(!sidecar.pageCaptureStatus().contains(candidatePath) && !sidecar.pageId().contains("sensitive-name"),
+          "Fixture path and identifier must not reach the UI");
+    sidecar.generateAnswer();
+    sidecar.confirmSelection();
+    check(sidecar.workflowState() == "error" && !sidecar.hasAnswer() && !sidecar.busy(),
+          "An unverified candidate must not trigger processing");
+    check(candidate.open(QIODevice::ReadOnly) && candidate.readAll() == "opaque bytes",
+          "The fixture must remain intact");
+    candidate.close();
+    qputenv("KI_NOTEBOOK_XOCHITL_ROOT", fixture.filePath("missing").toUtf8());
+    sidecar.useDevicePageSource();
+    check(sidecar.workflowState() == "error" && sidecar.pageId().isEmpty(),
+          "Failed scan must discard stale metadata");
+    sidecar.useMockPageSource();
+    check(sidecar.workflowState() == "ready" && sidecar.pageId() == originalPage, "Mock fallback must restore the demo");
 }

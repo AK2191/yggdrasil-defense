@@ -154,7 +154,7 @@ Window {
                     }
 
                     Text {
-                        text: "OFFLINE-DEMO"
+                        text: appController.sidecarSession ? "BEGLEITAPP" : "OFFLINE-DEMO"
                         color: inkFaint
                         font.pixelSize: 9
                         verticalAlignment: Text.AlignVCenter
@@ -253,7 +253,7 @@ Window {
                                 spacing: 2
 
                                 Text {
-                                    text: "AKTUELLE SEITE"
+                                    text: appController.pageSourceMode === "mock" ? "BEISPIELNOTIZ" : "SEITENCHECK · NUR METADATEN"
                                     color: inkFaint
                                     font.pixelSize: 9
                                     font.bold: true
@@ -261,7 +261,9 @@ Window {
                                 }
 
                                 Text {
-                                    text: appController.pageId + " · " + appController.pageTitle
+                                    text: appController.pageSourceMode === "mock" ?
+                                          appController.pageId + " · " + appController.pageTitle :
+                                          appController.pageTitle
                                     color: ink
                                     font.pixelSize: 16
                                     font.bold: true
@@ -298,7 +300,7 @@ Window {
 
                         Rectangle {
                             width: parent.width
-                            height: parent.height - 74
+                            height: parent.height - 88
                             color: surface
                             border.color: "#deddd7"
 
@@ -428,7 +430,8 @@ Window {
                                 anchors.fill: parent
                                 anchors.margins: 30
                                 spacing: 0
-                                visible: !appController.hasAnswer || (appController.workflowState !== "continuation" && appController.layoutMode !== "side")
+                                visible: appController.pageSourceMode === "mock" &&
+                                         (!appController.hasAnswer || (appController.workflowState !== "continuation" && appController.layoutMode !== "side"))
 
                                 Text {
                                     text: "SEITE 12 · ORIGINAL"
@@ -544,11 +547,24 @@ Window {
                             }
                         }
 
-                        Text {
-                            text: "12 / 16        ·  Paper-Pro-Ansicht (simuliert)"
-                            color: inkFaint
-                            font.pixelSize: 9
-                            font.letterSpacing: 1
+                        Rectangle {
+                            width: 150
+                            height: 30
+                            radius: 5
+                            color: surface
+                            border.color: line
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: appController.sidecarSession ? "Zurück zu Xochitl" : "Demo schließen"
+                                color: ink
+                                font.pixelSize: 11
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: Qt.quit()
+                            }
                         }
                     }
                 }
@@ -628,13 +644,14 @@ Window {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "Gerätequelle prüfen"
+                                text: appController.sidecarSession ? ".rm-Metadaten prüfen" : "Seitenscan über Begleitapp"
                                 color: inkSoft
                                 font.pixelSize: 10
                             }
 
                             MouseArea {
                                 anchors.fill: parent
+                                enabled: appController.sidecarSession && !appController.busy
                                 onClicked: appController.useDevicePageSource()
                             }
                         }
@@ -770,6 +787,7 @@ Window {
 
                         Text {
                             text: appController.pageCaptureStatus
+                            textFormat: Text.PlainText
                             color: inkFaint
                             font.pixelSize: 9
                             wrapMode: Text.WordWrap
