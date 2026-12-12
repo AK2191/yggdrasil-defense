@@ -37,8 +37,12 @@ jobs:
           set -euo pipefail
           ubuntu_sources=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
           sudo apt-get "${ubuntu_sources[@]}" update
-          sudo apt-get "${ubuntu_sources[@]}" install --yes --no-install-recommends \
-            build-essential cmake ninja-build curl file pkg-config python3 qt6-base-dev +            qt6-declarative-dev qml6-module-qtquick qml6-module-qtquick-window +            qml6-module-qtqml-workerscript qml6-module-qtqml-models
+          host_packages=(
+            build-essential cmake ninja-build curl file pkg-config python3 qt6-base-dev
+            qt6-declarative-dev qml6-module-qtquick qml6-module-qtquick-window
+            qml6-module-qtqml-workerscript qml6-module-qtqml-models
+          )
+          sudo apt-get "${ubuntu_sources[@]}" install --yes --no-install-recommends "${host_packages[@]}"
 
       - name: Test offline result and controller on host
         shell: bash
