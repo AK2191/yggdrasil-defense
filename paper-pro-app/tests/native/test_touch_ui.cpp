@@ -135,6 +135,9 @@ void TouchUiTest::touchAndMouseReachActions()
     tap("penTestButton", true);
     auto *surface = findItem(content, "inkSurface");
     QVERIFY(surface && surface->isVisible());
+    auto *status = findItem(content, "penStatus");
+    QVERIFY(status);
+    using TabletStatus = remarkable::PenCanvas::TabletStatus;
     const QPointF localPoint(20, 20);
     const QPointF start = surface->mapToScene(localPoint);
     const QPointF end = surface->mapToScene(localPoint + QPointF(20, 0));
@@ -142,21 +145,32 @@ void TouchUiTest::touchAndMouseReachActions()
     QTest::touchEvent(window, touch).press(0, touchPoint, window);
     QTest::touchEvent(window, touch).release(0, touchPoint, window);
     QCOMPARE(penCanvas.strokeCount(), 0);
-    QVERIFY(!penCanvas.tabletSeen());
+    QCOMPARE(penCanvas.tabletStatus(), TabletStatus::NoEvent);
+    QVERIFY(status->property("text").toString().contains("Kein Tablet-Ereignis"));
 
     const QPointingDevice pen("Test stylus", 100, QInputDevice::DeviceType::Stylus,
         QPointingDevice::PointerType::Pen, QInputDevice::Capability::Position | QInputDevice::Capability::Pressure, 1, 1);
-    const auto tablet = [&](QEvent::Type type, QPointF pos, Qt::MouseButton changed, Qt::MouseButtons held) {
-        QTabletEvent event(type, &pen, pos, window->mapToGlobal(pos.toPoint()),
+    const auto tablet = [&](QObject *receiver, QEvent::Type type, QPointF pos, Qt::MouseButton changed, Qt::MouseButtons held) {
+        const QPointF local = receiver == window ? pos : QPointF();
+        QTabletEvent event(type, &pen, local, pos + window->mapToGlobal(QPoint()),
             held == Qt::NoButton ? 0.0 : 0.5, 0, 0, 0, 0, 0, Qt::NoModifier, changed, held);
-        QCoreApplication::sendEvent(window, &event);
+        QCoreApplication::sendEvent(receiver, &event);
     };
-    tablet(QEvent::TabletMove, start, Qt::NoButton, Qt::NoButton);
-    QVERIFY(penCanvas.tabletSeen());
+    window->requestActivate();
+    QTRY_COMPARE(QGuiApplication::focusWindow(), static_cast<QWindow *>(window));
+    auto *application = QCoreApplication::instance();
+    tablet(application, QEvent::TabletEnterProximity, {}, Qt::NoButton, Qt::NoButton);
+    QCOMPARE(penCanvas.tabletStatus(), TabletStatus::Proximity);
+    tablet(application, QEvent::TabletPress, QPointF(4, 4), Qt::LeftButton, Qt::LeftButton);
+    QCOMPARE(penCanvas.tabletStatus(), TabletStatus::Outside);
     QCOMPARE(penCanvas.strokeCount(), 0);
-    tablet(QEvent::TabletPress, start, Qt::LeftButton, Qt::LeftButton);
-    tablet(QEvent::TabletMove, end, Qt::NoButton, Qt::LeftButton);
-    tablet(QEvent::TabletRelease, end, Qt::LeftButton, Qt::NoButton);
+    QVERIFY(status->property("text").toString().contains(QStringLiteral("außerhalb")));
+    tablet(window, QEvent::TabletMove, start, Qt::NoButton, Qt::NoButton);
+    QCOMPARE(penCanvas.tabletStatus(), TabletStatus::Inside);
+    QCOMPARE(penCanvas.strokeCount(), 0);
+    tablet(application, QEvent::TabletPress, start, Qt::LeftButton, Qt::LeftButton);
+    tablet(window, QEvent::TabletMove, end, Qt::NoButton, Qt::LeftButton);
+    tablet(application, QEvent::TabletRelease, end, Qt::LeftButton, Qt::NoButton);
     QCOMPARE(penCanvas.strokeCount(), 1);
     QImage ink(60, 60, QImage::Format_ARGB32_Premultiplied);
     ink.fill(Qt::transparent);
@@ -168,6 +182,19 @@ void TouchUiTest::touchAndMouseReachActions()
     QCOMPARE(qAlpha(ink.pixel(30, 40)), 0);
     tap("previewButton", true);
     QCOMPARE(penCanvas.strokeCount(), 0);
+    QCOMPARE(penCanvas.tabletStatus(), TabletStatus::NoEvent);
+    {
+        QWindow other;
+        other.show();
+        other.requestActivate();
+        QTRY_COMPARE(QGuiApplication::focusWindow(), &other);
+        tablet(&other, QEvent::TabletPress, start, Qt::LeftButton, Qt::LeftButton);
+        tablet(application, QEvent::TabletPress, start, Qt::LeftButton, Qt::LeftButton);
+        QCOMPARE(penCanvas.tabletStatus(), TabletStatus::NoEvent);
+        QCOMPARE(penCanvas.strokeCount(), 0);
+    }
+    window->requestActivate();
+    QTRY_COMPARE(QGuiApplication::focusWindow(), static_cast<QWindow *>(window));
     tap("penTestButton", true);
     QVERIFY(!surface->isVisible());
     tap("returnButton", true);

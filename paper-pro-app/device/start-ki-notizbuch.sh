@@ -9,6 +9,29 @@ if [ ! -f "$app" ] || [ ! -x "$app" ]; then
     exit 1
 fi
 
+tablet_plugin=
+if [ "${KI_NOTEBOOK_EVDEV_TABLET:-0}" = 1 ]; then
+    tablet_plugin=evdevtablet
+    tablet_device=${KI_NOTEBOOK_EVDEV_TABLET_DEVICE:-}
+    if [ -n "$tablet_device" ]; then
+        case "$tablet_device" in
+            /dev/input/event*) event_number=${tablet_device#/dev/input/event} ;;
+            *) event_number= ;;
+        esac
+        case "$event_number" in
+            ''|*[!0-9]*)
+                printf '%s\n' 'Für die Stiftdiagnose ist ein bestätigter /dev/input/event-Knoten erforderlich.' >&2
+                exit 2
+                ;;
+        esac
+        if [ ! -c "$tablet_device" ] || [ ! -r "$tablet_device" ]; then
+            printf '%s\n' 'Der gewählte Eingabeknoten ist kein lesbares Zeichengerät.' >&2
+            exit 2
+        fi
+        tablet_plugin="$tablet_plugin:$tablet_device"
+    fi
+fi
+
 lock="${TMPDIR:-/tmp}/ki-notizbuch-sidecar.lock"
 if ! mkdir "$lock"; then
     printf '%s\n' 'Die Begleitapp ist bereits gestartet oder die Sitzungssperre besteht noch.' >&2
@@ -48,11 +71,18 @@ fi
 restore=1
 systemctl stop xochitl || exit 1
 
-set -- -platform epaper
-if [ "${KI_NOTEBOOK_EVDEV_TABLET:-0}" = 1 ]; then
-    set -- "$@" -plugin evdevtablet
-fi
-KI_NOTEBOOK_SIDECAR=1 QT_QUICK_BACKEND=epaper "$app" "$@" </dev/null &
+(
+    if [ -n "$tablet_plugin" ]; then
+        export QT_QPA_GENERIC_PLUGINS="$tablet_plugin"
+    fi
+    if [ "${KI_NOTEBOOK_INPUT_DIAGNOSTICS:-0}" = 1 ]; then
+        export QT_LOGGING_RULES="${QT_LOGGING_RULES:+$QT_LOGGING_RULES
+}qt.qpa.input=true
+qt.qpa.input.*=true"
+    fi
+    export KI_NOTEBOOK_SIDECAR=1 QT_QUICK_BACKEND=epaper
+    exec "$app" -platform epaper
+) </dev/null &
 app_pid=$!
 wait "$app_pid"
 status=$?

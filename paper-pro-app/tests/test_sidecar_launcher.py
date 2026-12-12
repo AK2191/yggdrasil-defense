@@ -41,6 +41,8 @@ esac
             "remarkable_ai_notebook",
             r'''printf '%s\n' "app $KI_NOTEBOOK_SIDECAR $QT_QUICK_BACKEND $*" >> "$CALLS"
 printf '%s\n' "${QT_QPA_EVDEV_TOUCHSCREEN_PARAMETERS-unset}" > "$TOUCH_OPTIONS"
+printf '%s\n' "${QT_QPA_GENERIC_PLUGINS-unset}" > "$GENERIC_PLUGINS"
+printf '%s\n' "${QT_LOGGING_RULES-unset}" > "$LOGGING_RULES"
 while [ "${HOLD_APP:-0}" = 1 ]; do sleep 0.1; done
 exit "${APP_STATUS:-0}"
 ''',
@@ -52,9 +54,14 @@ exit "${APP_STATUS:-0}"
             CALLS=str(self.log),
             ACTIVE=str(self.state),
             TOUCH_OPTIONS=str(self.root / "touch-options"),
+            GENERIC_PLUGINS=str(self.root / "generic-plugins"),
+            LOGGING_RULES=str(self.root / "logging-rules"),
         )
-        self.environment.pop("QT_QPA_EVDEV_TOUCHSCREEN_PARAMETERS", None)
-        self.environment.pop("KI_NOTEBOOK_EVDEV_TABLET", None)
+        for option in (
+            "QT_QPA_EVDEV_TOUCHSCREEN_PARAMETERS", "QT_QPA_GENERIC_PLUGINS", "QT_LOGGING_RULES",
+            "KI_NOTEBOOK_EVDEV_TABLET", "KI_NOTEBOOK_EVDEV_TABLET_DEVICE", "KI_NOTEBOOK_INPUT_DIAGNOSTICS",
+        ):
+            self.environment.pop(option, None)
 
     def fixture_executable(self, name, body):
         path = self.root / name
@@ -86,12 +93,32 @@ exit "${APP_STATUS:-0}"
                 self.assertFalse((self.root / "ki-notizbuch-sidecar.lock").exists())
                 self.assertEqual(self.note.read_bytes(), b"synthetic note")
                 self.assertEqual((self.root / "touch-options").read_text().strip(), "unset")
+                self.assertEqual((self.root / "generic-plugins").read_text().strip(), "unset")
+                self.assertEqual((self.root / "logging-rules").read_text().strip(), "unset")
 
     def test_optional_tablet_plugin_leaves_device_selection_to_qt(self):
         result = self.launch(KI_NOTEBOOK_EVDEV_TABLET="1")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("app 1 epaper -platform epaper -plugin evdevtablet", self.calls())
+        self.assertIn("app 1 epaper -platform epaper", self.calls())
+        self.assertEqual((self.root / "generic-plugins").read_text().strip(), "evdevtablet")
+        self.assertEqual((self.root / "logging-rules").read_text().strip(), "unset")
         self.assertTrue(self.state.exists())
+
+    def test_explicit_node_must_be_named_and_readable_before_stopping_xochitl(self):
+        for node in ("/dev/null", "/dev/input/event1:rotate=180", "/dev/input/event999999999"):
+            with self.subTest(node=node):
+                result = self.launch(KI_NOTEBOOK_EVDEV_TABLET="1", KI_NOTEBOOK_EVDEV_TABLET_DEVICE=node)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(self.calls(), [])
+                self.assertTrue(self.state.exists())
+
+    def test_input_logging_requires_opt_in_and_keeps_existing_rules(self):
+        result = self.launch(KI_NOTEBOOK_INPUT_DIAGNOSTICS="1", QT_LOGGING_RULES="qt.example=false")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / "logging-rules").read_text().splitlines(), [
+            "qt.example=false", "qt.qpa.input=true", "qt.qpa.input.*=true",
+        ])
+        self.assertEqual((self.root / "generic-plugins").read_text().strip(), "unset")
 
     def test_missing_program_and_duplicate_session_leave_service_alone(self):
         lock = self.root / "ki-notizbuch-sidecar.lock"

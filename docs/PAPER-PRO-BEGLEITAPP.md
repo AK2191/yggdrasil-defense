@@ -104,26 +104,34 @@ Begleitapp schlecht erreichbar ist:
 ssh.exe -t $device "cd '$target' && sha256sum -c SHA256SUMS && chmod u+x ./remarkable_ai_notebook && KI_NOTEBOOK_START_PEN_TEST=1 sh ./start-ki-notizbuch.sh"
 ```
 
-In der weißen Fläche einen Punkt setzen und eine kurze Linie ziehen. Prüfen,
-ob „Qt-Stift erkannt“ erscheint, ob der Strichzähler steigt und ob die Linie
-unter der Spitze liegt. Anschließend die Fläche leeren und mit **Zurück zu
+In der weißen Fläche einen Punkt setzen und eine kurze Linie ziehen. Die
+Anzeige unterscheidet „Kein Tablet-Ereignis“, „Stift in Nähe, Position
+unbekannt“, „außerhalb der Fläche“ und „Stift in der Fläche“. Nur ein
+Stiftkontakt innerhalb der Fläche erhöht den Strichzähler. Prüfen, ob die
+Linie unter der Spitze liegt. Anschließend die Fläche leeren und mit **Zurück zu
 Xochitl** oder per **Ctrl+C** beenden. Im Terminal muss Xochitl wieder
 `active` sein. Falls nötig, den Wiederherstellungsbefehl oben verwenden.
 
-Bleibt die Anzeige bei „Warte auf Qt-Stiftereignis“, die erste Sitzung
-beenden und Xochitl wiederherstellen. Der zweite, optionale Test bittet Qt,
-sein Evdev-Tablet-Plugin mit automatischer Geräteerkennung zu laden:
+Bleibt die Anzeige bei „Kein Tablet-Ereignis“ oder meldet sie nur Nähe, die
+erste Sitzung beenden und Xochitl wiederherstellen. Der zweite Test setzt
+`QT_QPA_GENERIC_PLUGINS=evdevtablet` und schaltet Qt-Eingabelogging explizit
+für die Sitzung ein. Qt wählt den Eingabeknoten automatisch.
 
 ```powershell
-ssh.exe -t $device "cd '$target' && sha256sum -c SHA256SUMS && chmod u+x ./remarkable_ai_notebook && KI_NOTEBOOK_START_PEN_TEST=1 KI_NOTEBOOK_EVDEV_TABLET=1 sh ./start-ki-notizbuch.sh"
+ssh.exe -t $device "cd '$target' && sha256sum -c SHA256SUMS && chmod u+x ./remarkable_ai_notebook && KI_NOTEBOOK_START_PEN_TEST=1 KI_NOTEBOOK_EVDEV_TABLET=1 KI_NOTEBOOK_INPUT_DIAGNOSTICS=1 sh ./start-ki-notizbuch.sh"
 ```
 
-Plugin-Verfügbarkeit, Koordinaten und Stiftereignisse auf der Ferrari-Firmware
-sind erst am Gerät überprüfbar. Die Begleitapp setzt keine feste
-Eingabegerätenummer und verändert die systemweite Eingabekonfiguration nicht.
-Für die Rückmeldung reichen die drei Beobachtungen **Qt-Stift erkannt**,
-**Strichzähler steigt** und **Linie an der Spitze**. Ein Bild der Notiz ist
-dafür überflüssig.
+Der Launcher validiert `KI_NOTEBOOK_EVDEV_TABLET_DEVICE` optional als lesbares
+Zeichengerät im Format `/dev/input/event` mit numerischem Suffix. Den Parameter
+erst verwenden, wenn der konkrete Stiftknoten am Gerät eindeutig identifiziert
+ist. Der Launcher meldet einen ungültigen Knoten, bevor Xochitl gestoppt wird.
+
+Der Hosttest prüft synthetische Tablet-Ereignisse am Begleitapp-Fenster und an
+der Anwendung. Anwendungsereignisse werden der Schreibfläche nur bei Fokus
+auf dem Begleitapp-Fenster zugeordnet. Plugin-Verfügbarkeit, echte Zustellung
+und Koordinaten auf der Ferrari-Firmware bleiben separat zu prüfen. Für die
+Rückmeldung genügen der Status, der Strichzähler und ein eventueller
+Plugin-Ladefehler. Eingabelogs und Zeichnungen bleiben am Testrechner.
 
 Der Stifttest gehört zur Begleitapp. Die aktive Xochitl-Seite und ihre
 Originaldateien bleiben davon getrennt. Das Produktziel erfordert weiterhin

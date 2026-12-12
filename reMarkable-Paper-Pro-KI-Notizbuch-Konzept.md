@@ -740,8 +740,11 @@ Eingabezuordnung auf dem E-Ink-Gerät.
 
 Die Begleitapp hat eine begrenzte Schreibfläche im Arbeitsspeicher und
 zeigt an, ob Qt Tablet-Ereignisse liefert. Der Hosttest prüft Zeichnung
-und Bedienung mit synthetischen Eingaben. Ein zweiter Startmodus kann
-die automatische Evdev-Tablet-Erkennung von Qt anfordern. Die tatsächliche
+und Bedienung mit synthetischen Eingaben am Fenster und an der fokussierten
+Anwendung. Die Statusanzeige unterscheidet fehlende Ereignisse, Nähe ohne
+Position und Positionen innerhalb oder außerhalb der Schreibfläche. Ein
+optionaler Startmodus fordert das Qt-Evdev-Tablet-Plugin an. Qt-Eingabelogging
+ist separat aktivierbar. Die tatsächliche
 Stiftunterstützung erfordert einen Test auf der Ferrari-Firmware.
 Lesen der aktiven Xochitl-Seite und die Ausgabe als neue Seite oder Version
 im Notizkontext bleiben weitere Projektziele.

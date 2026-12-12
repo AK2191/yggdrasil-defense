@@ -1,6 +1,6 @@
 #include "PenCanvas.h"
 
-#include <QCoreApplication>
+#include <QGuiApplication>
 #include <QPainter>
 #include <QQuickWindow>
 #include <QTabletEvent>
@@ -52,12 +52,32 @@ void PenCanvas::clearInk()
     m_marks.clear();
     m_insideStroke = false;
     m_strokeCount = 0;
+    setTabletStatus(TabletStatus::NoEvent);
     emit strokeCountChanged();
     if (m_inkFull) {
         m_inkFull = false;
         emit inkFullChanged();
     }
     update();
+}
+
+QString PenCanvas::tabletStatusText() const
+{
+    switch (m_tabletStatus) {
+    case TabletStatus::NoEvent: return QStringLiteral("Kein Tablet-Ereignis. Ziehe mit der Stiftspitze eine kurze Linie.");
+    case TabletStatus::Proximity: return QStringLiteral("Tablet-Ereignis erkannt · Stift in Nähe, Position unbekannt.");
+    case TabletStatus::Outside: return QStringLiteral("Tablet-Ereignis erkannt · außerhalb der Fläche.");
+    case TabletStatus::Inside: return QStringLiteral("Tablet-Ereignis erkannt · Stift in der Fläche.");
+    }
+    return {};
+}
+
+void PenCanvas::setTabletStatus(TabletStatus status)
+{
+    if (m_tabletStatus != status) {
+        m_tabletStatus = status;
+        emit tabletStatusChanged();
+    }
 }
 
 void PenCanvas::addMark(const QPointF &from, const QPointF &to)
@@ -72,27 +92,47 @@ void PenCanvas::addMark(const QPointF &from, const QPointF &to)
 
 bool PenCanvas::eventFilter(QObject *watched, QEvent *event)
 {
-    if (!window() || watched != window() || !isVisible()) {
+    auto *target = window();
+    if (!target || !isVisible()) {
         return false;
     }
+    const bool ownWindow = watched == target;
     const auto type = event->type();
-    if (type == QEvent::WindowDeactivate) {
+    if (ownWindow && type == QEvent::WindowDeactivate) {
         m_capturing = false;
         m_insideStroke = false;
     }
-    if (type != QEvent::TabletPress && type != QEvent::TabletMove && type != QEvent::TabletRelease) {
+    const bool proximity = type == QEvent::TabletEnterProximity || type == QEvent::TabletLeaveProximity;
+    if (!proximity && type != QEvent::TabletPress && type != QEvent::TabletMove && type != QEvent::TabletRelease) {
         return false;
     }
-    if (!m_tabletSeen) {
-        m_tabletSeen = true;
-        emit tabletSeenChanged();
+    const bool focusedApplication = watched == QCoreApplication::instance() && QGuiApplication::focusWindow() == target;
+    if (!ownWindow && !focusedApplication) {
+        return false;
+    }
+    if (proximity) {
+        if (m_tabletStatus == TabletStatus::NoEvent) {
+            setTabletStatus(TabletStatus::Proximity);
+        }
+        if (type == QEvent::TabletLeaveProximity) {
+            m_capturing = false;
+            m_insideStroke = false;
+        }
+        return false;
     }
     auto *tablet = static_cast<QTabletEvent *>(event);
-    const QPointF point = mapFromScene(tablet->position());
+    // At application scope there is no window-local position. Use the global point.
+    const QPointF scenePoint = ownWindow ? tablet->position()
+        : tablet->globalPosition() - QPointF(target->mapToGlobal(QPoint()));
+    const QPointF point = mapFromScene(scenePoint);
     const bool inside = contains(point);
+    setTabletStatus(inside ? TabletStatus::Inside : TabletStatus::Outside);
     if (type == QEvent::TabletPress) {
-        m_capturing = inside && tablet->pointerType() != QPointingDevice::PointerType::Eraser
-            && (tablet->button() == Qt::LeftButton || tablet->pressure() > 0);
+        const auto pointer = tablet->pointerType();
+        const bool penTip = pointer == QPointingDevice::PointerType::Pen
+            || (pointer != QPointingDevice::PointerType::Eraser && pointer != QPointingDevice::PointerType::Finger
+                && tablet->pointingDevice()->type() == QInputDevice::DeviceType::Stylus);
+        m_capturing = inside && penTip && (tablet->button() == Qt::LeftButton || tablet->pressure() > 0);
         m_insideStroke = m_capturing && !m_inkFull;
         if (m_insideStroke) {
             m_lastPoint = point;

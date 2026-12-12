@@ -110,7 +110,11 @@ jobs:
           cp "$GITHUB_WORKSPACE/paper-pro-app/README.md" "$artifact_dir/"
           cp "$GITHUB_WORKSPACE/paper-pro-app/device/start-ki-notizbuch.sh" "$artifact_dir/"
           cp "$GITHUB_WORKSPACE/docs/PAPER-PRO-BEGLEITAPP.md" "$artifact_dir/"
-          (cd "$artifact_dir" && sha256sum remarkable_ai_notebook start-ki-notizbuch.sh > SHA256SUMS)
+          (
+            cd "$artifact_dir"
+            sha256sum remarkable_ai_notebook start-ki-notizbuch.sh > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
           cat > "$artifact_dir/build-manifest.txt" <<EOF
           paper_pro_software=$PAPER_PRO_SOFTWARE_VERSION
           paper_pro_code=$PAPER_PRO_CODE

@@ -572,11 +572,11 @@ Window {
 
                                 Text {
                                     id: penStatus
+                                    objectName: "penStatus"
                                     width: parent.width
                                     wrapMode: Text.Wrap
-                                    text: penCanvas.inkFull ? "Stiftfläche voll. Bitte leeren." :
-                                          penCanvas.tabletSeen ? "Qt-Stift erkannt · Striche: " + penCanvas.strokeCount :
-                                          "Warte auf Qt-Stiftereignis. Ziehe mit der Stiftspitze eine kurze Linie."
+                                    text: penCanvas.tabletStatusText + " · Striche: " + penCanvas.strokeCount +
+                                          (penCanvas.inkFull ? " · Fläche voll. Bitte leeren." : "")
                                     font.pixelSize: 13
                                     color: ink
                                 }
