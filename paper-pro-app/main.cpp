@@ -3,6 +3,7 @@
 #include <QQmlContext>
 
 #include "src/AppController.h"
+#include "src/PenCanvas.h"
 
 int main(int argc, char *argv[])
 {
@@ -11,8 +12,12 @@ int main(int argc, char *argv[])
     app.setOrganizationName(QStringLiteral("RemarkableAiNotebook"));
 
     remarkable::AppController controller;
+    remarkable::PenCanvas penCanvas;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("appController"), &controller);
+    engine.rootContext()->setContextProperty(QStringLiteral("penCanvas"), &penCanvas);
+    engine.rootContext()->setContextProperty(QStringLiteral("startPenTest"),
+        qEnvironmentVariable("KI_NOTEBOOK_START_PEN_TEST") == QStringLiteral("1"));
 
     QObject::connect(
         &engine,

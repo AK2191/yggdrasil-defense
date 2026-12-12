@@ -1,11 +1,15 @@
 #include "AppController.h"
+#include "PenCanvas.h"
 
 #include <QGuiApplication>
+#include <QPainter>
+#include <QPointingDevice>
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QTabletEvent>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -55,8 +59,11 @@ void TouchUiTest::touchAndMouseReachActions()
     qputenv("KI_NOTEBOOK_XOCHITL_ROOT", fixture.path().toUtf8());
     qputenv("KI_NOTEBOOK_SIDECAR", "1");
     remarkable::AppController controller;
+    remarkable::PenCanvas penCanvas;
     QQmlEngine engine;
     engine.rootContext()->setContextProperty("appController", &controller);
+    engine.rootContext()->setContextProperty("penCanvas", &penCanvas);
+    engine.rootContext()->setContextProperty("startPenTest", false);
     bool quitRequested = false;
     connect(&engine, &QQmlEngine::quit, this, [&quitRequested] { quitRequested = true; });
     QQmlComponent component(&engine, QUrl::fromLocalFile(QStringLiteral(NOTEBOOK_QML_PATH)));
@@ -124,6 +131,45 @@ void TouchUiTest::touchAndMouseReachActions()
     QCOMPARE(controller.workflowState(), QStringLiteral("empty"));
     tap("resetButton", true);
     QCOMPARE(controller.workflowState(), QStringLiteral("ready"));
+
+    tap("penTestButton", true);
+    auto *surface = findItem(content, "inkSurface");
+    QVERIFY(surface && surface->isVisible());
+    const QPointF localPoint(20, 20);
+    const QPointF start = surface->mapToScene(localPoint);
+    const QPointF end = surface->mapToScene(localPoint + QPointF(20, 0));
+    const QPoint touchPoint = start.toPoint();
+    QTest::touchEvent(window, touch).press(0, touchPoint, window);
+    QTest::touchEvent(window, touch).release(0, touchPoint, window);
+    QCOMPARE(penCanvas.strokeCount(), 0);
+    QVERIFY(!penCanvas.tabletSeen());
+
+    const QPointingDevice pen("Test stylus", 100, QInputDevice::DeviceType::Stylus,
+        QPointingDevice::PointerType::Pen, QInputDevice::Capability::Position | QInputDevice::Capability::Pressure, 1, 1);
+    const auto tablet = [&](QEvent::Type type, QPointF pos, Qt::MouseButton changed, Qt::MouseButtons held) {
+        QTabletEvent event(type, &pen, pos, window->mapToGlobal(pos.toPoint()),
+            held == Qt::NoButton ? 0.0 : 0.5, 0, 0, 0, 0, 0, Qt::NoModifier, changed, held);
+        QCoreApplication::sendEvent(window, &event);
+    };
+    tablet(QEvent::TabletMove, start, Qt::NoButton, Qt::NoButton);
+    QVERIFY(penCanvas.tabletSeen());
+    QCOMPARE(penCanvas.strokeCount(), 0);
+    tablet(QEvent::TabletPress, start, Qt::LeftButton, Qt::LeftButton);
+    tablet(QEvent::TabletMove, end, Qt::NoButton, Qt::LeftButton);
+    tablet(QEvent::TabletRelease, end, Qt::LeftButton, Qt::NoButton);
+    QCOMPARE(penCanvas.strokeCount(), 1);
+    QImage ink(60, 60, QImage::Format_ARGB32_Premultiplied);
+    ink.fill(Qt::transparent);
+    {
+        QPainter painter(&ink);
+        penCanvas.paint(&painter);
+    }
+    QVERIFY(qAlpha(ink.pixel(30, 20)) > 0);
+    QCOMPARE(qAlpha(ink.pixel(30, 40)), 0);
+    tap("previewButton", true);
+    QCOMPARE(penCanvas.strokeCount(), 0);
+    tap("penTestButton", true);
+    QVERIFY(!surface->isVisible());
     tap("returnButton", true);
     QVERIFY(quitRequested);
 }

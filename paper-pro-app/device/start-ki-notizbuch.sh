@@ -48,7 +48,11 @@ fi
 restore=1
 systemctl stop xochitl || exit 1
 
-KI_NOTEBOOK_SIDECAR=1 QT_QUICK_BACKEND=epaper "$app" -platform epaper </dev/null &
+set -- -platform epaper
+if [ "${KI_NOTEBOOK_EVDEV_TABLET:-0}" = 1 ]; then
+    set -- "$@" -plugin evdevtablet
+fi
+KI_NOTEBOOK_SIDECAR=1 QT_QUICK_BACKEND=epaper "$app" "$@" </dev/null &
 app_pid=$!
 wait "$app_pid"
 status=$?

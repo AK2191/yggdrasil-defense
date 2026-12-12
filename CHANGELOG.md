@@ -1,5 +1,10 @@
 # Änderungen
 
+## Stifttest der Begleitapp
+
+- Eigene Schreibfläche im Arbeitsspeicher mit sichtbarer Qt-Stiftdiagnose.
+- Optionaler Start mit automatischer Evdev-Tablet-Erkennung von Qt.
+
 ## Touch-Bedienung der Begleitapp
 
 - Einheitliche Touch-Flächen mit 48 logischen Pixeln Höhe, sichtbarer

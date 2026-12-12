@@ -87,3 +87,49 @@ Eine Evdev-Gerätenummer oder Kalibrierung ist für diesen Build nicht vorgegebe
 Die Qt-Hosttests prüfen Touch und Maus auf der echten QML-Oberfläche.
 Der erneute Test auf dem Paper Pro prüft zusätzlich den gerätespezifischen
 Eingabetreiber und die Position der Touch-Ereignisse.
+
+## Stifttest und Diagnose
+
+Die frühere Vorschau hatte Schaltflächen für Touch und Maus, aber keinen
+Empfänger für Qt-Tablet-Ereignisse und keine eigene Schreibfläche. Der neue
+**Stifttest** nimmt Striche in einer leeren Fläche im Arbeitsspeicher auf.
+„Stiftfläche leeren“ verwirft diese Striche. Beim Beenden verfallen sie.
+Fingerberührungen auf der Fläche zeichnen keinen Strich.
+
+Für den Gerätetest im selben PowerShell-Fenster nach dem Kopieren direkt in
+den Stifttest starten. Das funktioniert auch, wenn der Touch-Einstieg in der
+Begleitapp schlecht erreichbar ist:
+
+```powershell
+ssh.exe -t $device "cd '$target' && sha256sum -c SHA256SUMS && chmod u+x ./remarkable_ai_notebook && KI_NOTEBOOK_START_PEN_TEST=1 sh ./start-ki-notizbuch.sh"
+```
+
+In der weißen Fläche einen Punkt setzen und eine kurze Linie ziehen. Prüfen,
+ob „Qt-Stift erkannt“ erscheint, ob der Strichzähler steigt und ob die Linie
+unter der Spitze liegt. Anschließend die Fläche leeren und mit **Zurück zu
+Xochitl** oder per **Ctrl+C** beenden. Im Terminal muss Xochitl wieder
+`active` sein. Falls nötig, den Wiederherstellungsbefehl oben verwenden.
+
+Bleibt die Anzeige bei „Warte auf Qt-Stiftereignis“, die erste Sitzung
+beenden und Xochitl wiederherstellen. Der zweite, optionale Test bittet Qt,
+sein Evdev-Tablet-Plugin mit automatischer Geräteerkennung zu laden:
+
+```powershell
+ssh.exe -t $device "cd '$target' && sha256sum -c SHA256SUMS && chmod u+x ./remarkable_ai_notebook && KI_NOTEBOOK_START_PEN_TEST=1 KI_NOTEBOOK_EVDEV_TABLET=1 sh ./start-ki-notizbuch.sh"
+```
+
+Plugin-Verfügbarkeit, Koordinaten und Stiftereignisse auf der Ferrari-Firmware
+sind erst am Gerät überprüfbar. Die Begleitapp setzt keine feste
+Eingabegerätenummer und verändert die systemweite Eingabekonfiguration nicht.
+Für die Rückmeldung reichen die drei Beobachtungen **Qt-Stift erkannt**,
+**Strichzähler steigt** und **Linie an der Spitze**. Ein Bild der Notiz ist
+dafür überflüssig.
+
+Der Stifttest gehört zur Begleitapp. Die aktive Xochitl-Seite und ihre
+Originaldateien bleiben davon getrennt. Das Produktziel erfordert weiterhin
+eine bestätigte Quellseite, das Lesen ihres Inhalts, eine Backend-Antwort und
+das Erstellen einer neuen Seite oder Version neben dem Original.
+
+[Qt-Tablet-Ereignisse](https://doc.qt.io/qt-6/qtabletevent.html) ·
+[Qt-Evdev-Tablet-Plugin](https://doc.qt.io/qt-6/inputs-linux-device.html#pen-based-tablets) ·
+[reMarkable Qt-Quick-Anleitung](https://developer.remarkable.com/documentation/qt_epaper)

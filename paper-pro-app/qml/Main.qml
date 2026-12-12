@@ -35,6 +35,7 @@ Window {
     }
 
     property string lastInput: ""
+    property bool penMode: startPenTest
     readonly property bool mockIdle: !appController.busy && appController.pageSourceMode === "mock"
 
     component ActionButton: Rectangle {
@@ -293,7 +294,8 @@ Window {
                                 spacing: 2
 
                                 Text {
-                                    text: appController.pageSourceMode === "mock" ? "BEISPIELNOTIZ" : "SEITENCHECK · NUR METADATEN"
+                                    text: root.penMode ? "EINGABEDIAGNOSE" :
+                                          appController.pageSourceMode === "mock" ? "BEISPIELNOTIZ" : "SEITENCHECK · NUR METADATEN"
                                     color: inkFaint
                                     font.pixelSize: 9
                                     font.bold: true
@@ -301,7 +303,7 @@ Window {
                                 }
 
                                 Text {
-                                    text: appController.pageSourceMode === "mock" ?
+                                    text: root.penMode ? "Stiftfläche" : appController.pageSourceMode === "mock" ?
                                           appController.pageId + " · " + appController.pageTitle :
                                           appController.pageTitle
                                     width: parent.width
@@ -316,17 +318,23 @@ Window {
                                 id: previewButton
                                 objectName: "previewButton"
                                 width: 145
-                                label: appController.busy ? "Wird verarbeitet …" :
+                                label: root.penMode ? "Stiftfläche leeren" :
+                                       appController.busy ? "Wird verarbeitet …" :
                                        appController.workflowState === "select_page" ? "Auswahl bestätigen" : "Antwort erzeugen"
                                 emphasized: true
-                                enabled: !appController.busy
-                                onActivated: root.requestPreview()
+                                enabled: root.penMode || !appController.busy
+                                onActivated: {
+                                    if (root.penMode)
+                                        penCanvas.clearInk()
+                                    else
+                                        root.requestPreview()
+                                }
                             }
                         }
 
                         Rectangle {
                             width: parent.width
-                            height: parent.height - previewButton.height - returnButton.height - 2 * parent.spacing
+                            height: parent.height - previewButton.height - pageActions.height - 2 * parent.spacing
                             color: surface
                             border.color: "#deddd7"
 
@@ -376,7 +384,7 @@ Window {
 
                             Row {
                                 anchors.fill: parent
-                                visible: appController.hasAnswer && (appController.workflowState === "continuation" || appController.layoutMode === "side")
+                                visible: !root.penMode && appController.hasAnswer && (appController.workflowState === "continuation" || appController.layoutMode === "side")
 
                                 Rectangle {
                                     width: parent.width / 2
@@ -456,7 +464,7 @@ Window {
                                 anchors.fill: parent
                                 anchors.margins: 30
                                 spacing: 0
-                                visible: appController.pageSourceMode === "mock" &&
+                                visible: !root.penMode && appController.pageSourceMode === "mock" &&
                                          (!appController.hasAnswer || (appController.workflowState !== "continuation" && appController.layoutMode !== "side"))
 
                                 Text {
@@ -499,7 +507,7 @@ Window {
                                 radius: 8
                                 color: "#fbfaf6"
                                 border.color: line
-                                visible: ["processing", "select_page", "error", "empty", "aborted"].indexOf(appController.workflowState) >= 0
+                                visible: !root.penMode && ["processing", "select_page", "error", "empty", "aborted"].indexOf(appController.workflowState) >= 0
 
                                 Column {
                                     id: dialogContent
@@ -546,14 +554,65 @@ Window {
                                     }
                                 }
                             }
+
+                            Column {
+                                anchors.fill: parent
+                                anchors.margins: 12
+                                spacing: 8
+                                visible: root.penMode
+
+                                Text {
+                                    id: penTitle
+                                    width: parent.width
+                                    text: "Stifttest · nur Arbeitsspeicher"
+                                    font.bold: true
+                                    font.pixelSize: 15
+                                    color: ink
+                                }
+
+                                Text {
+                                    id: penStatus
+                                    width: parent.width
+                                    wrapMode: Text.Wrap
+                                    text: penCanvas.inkFull ? "Stiftfläche voll. Bitte leeren." :
+                                          penCanvas.tabletSeen ? "Qt-Stift erkannt · Striche: " + penCanvas.strokeCount :
+                                          "Warte auf Qt-Stiftereignis. Ziehe mit der Stiftspitze eine kurze Linie."
+                                    font.pixelSize: 13
+                                    color: ink
+                                }
+
+                                Rectangle {
+                                    id: inkSurface
+                                    objectName: "inkSurface"
+                                    width: parent.width
+                                    height: Math.max(0, parent.height - penTitle.height - penStatus.height - 2 * parent.spacing)
+                                    color: "#ffffff"
+                                    border.color: line
+                                    clip: true
+                                    Component.onCompleted: penCanvas.attach(inkSurface)
+                                }
+                            }
                         }
 
-                        ActionButton {
-                            id: returnButton
-                            objectName: "returnButton"
-                            width: 170
-                            label: appController.sidecarSession ? "Zurück zu Xochitl" : "Demo schließen"
-                            onActivated: Qt.quit()
+                        Row {
+                            id: pageActions
+                            width: parent.width
+                            height: 48
+                            spacing: 8
+
+                            ActionButton {
+                                objectName: "returnButton"
+                                width: Math.min(170, (parent.width - parent.spacing) / 2)
+                                label: appController.sidecarSession ? "Zurück zu Xochitl" : "Demo schließen"
+                                onActivated: Qt.quit()
+                            }
+
+                            ActionButton {
+                                objectName: "penTestButton"
+                                width: Math.min(145, (parent.width - parent.spacing) / 2)
+                                label: root.penMode ? "Zurück zur Demo" : "Stifttest öffnen"
+                                onActivated: root.penMode = !root.penMode
+                            }
                         }
                     }
                 }

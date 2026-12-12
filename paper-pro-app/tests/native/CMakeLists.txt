@@ -20,7 +20,7 @@ add_executable(offline_controller_test test_offline_controller.cpp)
 target_link_libraries(offline_controller_test PRIVATE offline_controller)
 add_test(NAME offline_controller_test COMMAND offline_controller_test)
 
-add_executable(touch_ui_test test_touch_ui.cpp)
+add_executable(touch_ui_test test_touch_ui.cpp ../../src/PenCanvas.cpp ../../src/PenCanvas.h)
 target_compile_definitions(touch_ui_test PRIVATE NOTEBOOK_QML_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../qml/Main.qml")
 target_link_libraries(touch_ui_test PRIVATE offline_controller Qt6::Quick Qt6::Test)
 add_test(NAME touch_ui_test COMMAND touch_ui_test)

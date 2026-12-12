@@ -735,3 +735,14 @@ zuletzt angenommene Eingabe an. Die Aktionsleiste ist scrollbar. Der
 Qt-Hosttest prüft die QML-Oberfläche mit Touch- und Mausereignissen.
 Der manuelle Paper-Pro-Test prüft anschließend die tatsächliche
 Eingabezuordnung auf dem E-Ink-Gerät.
+
+## 26. Eigenständiger Stifttest
+
+Die Begleitapp hat eine begrenzte Schreibfläche im Arbeitsspeicher und
+zeigt an, ob Qt Tablet-Ereignisse liefert. Der Hosttest prüft Zeichnung
+und Bedienung mit synthetischen Eingaben. Ein zweiter Startmodus kann
+die automatische Evdev-Tablet-Erkennung von Qt anfordern. Die tatsächliche
+Stiftunterstützung erfordert einen Test auf der Ferrari-Firmware.
+Lesen der aktiven Xochitl-Seite und die Ausgabe als neue Seite oder Version
+im Notizkontext bleiben weitere Projektziele.
+[Ablauf für den Stifttest](docs/PAPER-PRO-BEGLEITAPP.md#stifttest-und-diagnose)

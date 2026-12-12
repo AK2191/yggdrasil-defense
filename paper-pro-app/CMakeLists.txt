@@ -15,6 +15,8 @@ qt_add_executable(remarkable_ai_notebook
     main.cpp
     src/AppController.cpp
     src/AppController.h
+    src/PenCanvas.cpp
+    src/PenCanvas.h
     src/PageSource.cpp
     src/PageSource.h
     "${offline_demo_header}"

@@ -54,6 +54,7 @@ exit "${APP_STATUS:-0}"
             TOUCH_OPTIONS=str(self.root / "touch-options"),
         )
         self.environment.pop("QT_QPA_EVDEV_TOUCHSCREEN_PARAMETERS", None)
+        self.environment.pop("KI_NOTEBOOK_EVDEV_TABLET", None)
 
     def fixture_executable(self, name, body):
         path = self.root / name
@@ -85,6 +86,12 @@ exit "${APP_STATUS:-0}"
                 self.assertFalse((self.root / "ki-notizbuch-sidecar.lock").exists())
                 self.assertEqual(self.note.read_bytes(), b"synthetic note")
                 self.assertEqual((self.root / "touch-options").read_text().strip(), "unset")
+
+    def test_optional_tablet_plugin_leaves_device_selection_to_qt(self):
+        result = self.launch(KI_NOTEBOOK_EVDEV_TABLET="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("app 1 epaper -platform epaper -plugin evdevtablet", self.calls())
+        self.assertTrue(self.state.exists())
 
     def test_missing_program_and_duplicate_session_leave_service_alone(self):
         lock = self.root / "ki-notizbuch-sidecar.lock"
